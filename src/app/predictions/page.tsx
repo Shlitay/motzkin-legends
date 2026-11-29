@@ -191,7 +191,7 @@ export default function PredictionsPage() {
   }, [loading]);
 
   // While a match is live, re-read this round's scores, live minutes and the
-  // user's points every minute. Only match rows and points_earned are
+  // user's points every 30 seconds (the feed can update every 2 minutes). Only match rows and points_earned are
   // refreshed: predictions being typed into editable matches are left alone.
   const hasLiveMatch = matches.some((m) => matchStatus(m.kickoff_at, m.is_final, now) === "live");
   useEffect(() => {
@@ -220,7 +220,7 @@ export default function PredictionsPage() {
         });
         return next;
       });
-    }, 60_000);
+    }, 30_000);
     return () => clearInterval(t);
   }, [supabase, selectedRoundId, hasLiveMatch, userId]);
 
