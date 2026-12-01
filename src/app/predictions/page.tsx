@@ -375,32 +375,45 @@ export default function PredictionsPage() {
     setJustSaved(true);
     if (!firstSave) return;
 
-    // First time this round's predictions are sent: still waiting for
-    // approval -> the payment popup (Paybox / "I already sent"). The
-    // home-screen offer waits until it's closed.
+    // First time this round's predictions are sent: the player approves
+    // themselves (free round or the payment popup). The home-screen offer
+    // waits until that's done.
+    if (selectedRoundId && (await settleParticipation(user.id, selectedRoundId)) === "popup") return;
+    if (shouldOfferInstall()) setShowInstall(true);
+  }
+
+  // There's no waiting list (owner's rule, 2026-12-01): a player who sent
+  // predictions approves themselves right away. A free round left (2nd/3rd
+  // place prize) is used automatically; otherwise the payment popup opens,
+  // and both of its buttons approve. Returns "popup" when the popup opened.
+  async function settleParticipation(uid: string, roundId: string): Promise<"done" | "popup"> {
     const { data: participation } = await supabase
       .from("round_participation")
       .select("payment_status")
-      .eq("user_id", user.id)
-      .eq("round_id", selectedRoundId)
+      .eq("user_id", uid)
+      .eq("round_id", roundId)
       .maybeSingle();
-    if (participation?.payment_status === "waiting") {
-      // A free round left (2nd/3rd place prize): use it, no Paybox popup.
-      const { data: freeLeft } = await supabase.rpc("my_free_rounds");
-      if (((freeLeft as number | null) ?? 0) > 0) {
-        const { error: freeError } = await supabase.rpc("use_free_round", { p_round_id: selectedRoundId });
-        window.dispatchEvent(new Event(PARTICIPATION_CHANGED));
-        // If it failed, the box above still offers the free round.
-        if (!freeError && shouldOfferInstall()) setShowInstall(true);
-        return;
-      }
-      setShowPayment(true);
-      return;
+    if (participation?.payment_status !== "waiting") return "done";
+
+    const { data: freeLeft } = await supabase.rpc("my_free_rounds");
+    if (((freeLeft as number | null) ?? 0) > 0) {
+      const { error: freeError } = await supabase.rpc("use_free_round", { p_round_id: roundId });
+      window.dispatchEvent(new Event(PARTICIPATION_CHANGED));
+      if (!freeError) return "done";
     }
-    // Otherwise offer to save the game to the home screen (unless installed
-    // or "don't show again").
-    if (shouldOfferInstall()) setShowInstall(true);
+    setShowPayment(true);
+    return "popup";
   }
+
+  // Someone who sent predictions but never finished the popup (closed the
+  // app, lost connection) gets it again on their next visit, so nobody is
+  // left half-registered.
+  const selectedRoundStatus = rounds.find((r) => r.id === selectedRoundId)?.status;
+  useEffect(() => {
+    if (!userId || !selectedRoundId || !selectedRoundStatus || selectedRoundStatus === "finished") return;
+    void settleParticipation(userId, selectedRoundId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, selectedRoundId, selectedRoundStatus]);
 
   function closePayment() {
     setShowPayment(false);

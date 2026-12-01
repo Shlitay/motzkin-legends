@@ -113,8 +113,6 @@ export default function ManagerDashboard() {
     scoring: false,
     message: false,
   });
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [resetting, setResetting] = useState(false);
   const feed = useScoreFeed();
 
   useEffect(() => {
@@ -208,55 +206,17 @@ export default function ManagerDashboard() {
     return !updateError;
   }
 
-  async function approve(person: Participant) {
-    if (!(await setPaymentStatus(person.participationId, "approved"))) return;
-    setWaiting((w) => w.filter((p) => p.participationId !== person.participationId));
-    setApproved((a) => [...a, { ...person, selfConfirmed: false, freeRound: false }]);
-    // Backfills default predictions for matches that already kicked off
-    // (approval after the round locked), then recomputes standings. No-op
-    // for an on-time approval.
-    if (roundId) {
-      const { error: backfillError } = await supabase.rpc("backfill_late_approval", {
-        p_round_id: roundId,
-        p_user_id: person.userId,
-      });
-      if (backfillError) setError(backfillError.message);
-    }
-  }
-
-  async function unapprove(person: Participant) {
-    if (!(await setPaymentStatus(person.participationId, "waiting"))) return;
-    setApproved((a) => a.filter((p) => p.participationId !== person.participationId));
-    setWaiting((w) => [...w, { ...person, selfConfirmed: false, freeRound: false }]);
-  }
-
-  // Clears someone off the waiting list WITHOUT deleting their row: every
-  // waiting row has real predictions attached, and a hard delete orphaned
-  // standings data before (rounds 3 and 5 — see fix-round3/5-missing-
-  // participation.sql). Don't reintroduce the delete.
-  async function removeFromWaiting(person: Participant) {
+  // No waiting list any more (owner's rule, 2026-12-01): players approve
+  // themselves. The manager's only action is removing someone who didn't
+  // pay: payment_status 'rejected', never a delete (a hard delete orphaned
+  // standings data before, rounds 3 and 5 — see fix-round3/5-missing-
+  // participation.sql). A rejected player can't approve themselves again,
+  // and a removed free-round player gets the free round back.
+  async function removeFromRound(person: Participant) {
+    if (!window.confirm(`להסיר את ${person.name} מהמחזור?`)) return;
     if (!(await setPaymentStatus(person.participationId, "rejected"))) return;
+    setApproved((a) => a.filter((p) => p.participationId !== person.participationId));
     setWaiting((w) => w.filter((p) => p.participationId !== person.participationId));
-  }
-
-  // Moves everyone approved back to waiting — cleanup once the round is
-  // finished, behind a confirm step.
-  async function resetAllApproved() {
-    if (!roundId) return;
-    setResetting(true);
-    const { error: updateError } = await supabase
-      .from("round_participation")
-      .update({ payment_status: "waiting", self_confirmed_at: null })
-      .eq("round_id", roundId)
-      .eq("payment_status", "approved");
-    setResetting(false);
-    if (updateError) {
-      setError(updateError.message);
-      return;
-    }
-    setWaiting((w) => [...w, ...approved.map((p) => ({ ...p, selfConfirmed: false }))]);
-    setApproved([]);
-    setConfirmReset(false);
   }
 
   const toggle = (id: SectionId) => setOpen((o) => ({ ...o, [id]: !o[id] }));
@@ -332,7 +292,7 @@ export default function ManagerDashboard() {
           <div className="grid grid-cols-4 gap-1.5">
             {[
               { n: String(approved.length), l: "אושרו", cls: "" },
-              { n: String(waiting.length), l: "ממתינים", cls: "text-[#E8C65A]" },
+              { n: String(approved.filter((p) => p.freeRound).length), l: "סיבוב חינם", cls: "text-[#9CE3B4]" },
               { n: `₪${pot}`, l: "קופה", cls: "text-gold" },
               { n: `${endedCount}/${matches.length}`, l: "הסתיימו", cls: "" },
             ].map((t) => (
@@ -382,51 +342,36 @@ export default function ManagerDashboard() {
               title="משתתפים"
               chip={
                 waiting.length > 0
-                  ? { label: `${waiting.length} ממתינים`, tone: "gold" }
-                  : { label: "כולם אושרו", tone: "green" }
+                  ? { label: `${waiting.length} לא השלימו תשלום`, tone: "gold" }
+                  : { label: `${approved.length} משתתפים`, tone: "green" }
               }
               open={open.participants}
               onToggle={() => toggle("participants")}
             >
-              <div className="bg-gold-light flex flex-col gap-0.5 rounded-2xl px-3 py-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-[#5C4400]">ממתינים לאישור</span>
-                  <span className="rounded-full bg-white px-[9px] py-0.5 font-display text-[13px] font-semibold text-[#5C4400]">
-                    {waiting.length}
-                  </span>
-                </div>
-                <span className="text-[11px] text-[#6E5200]">אשרו אחרי שהתשלום ב־Paybox התקבל</span>
-                {waiting.length === 0 ? (
-                  <span className="py-2.5 text-[13px] font-bold text-[#5C4400]">אין ממתינים. כולם אושרו</span>
-                ) : (
-                  waiting.map((p) => (
-                    <div key={p.participationId} className="flex min-h-[52px] items-center gap-2.5">
-                      <Avatar avatar={p.avatar} size={38} />
-                      <span className="flex min-w-0 flex-1 flex-col gap-px">
-                        <span className="truncate text-sm font-extrabold">{p.name}</span>
-                        <span className="text-[11px] text-[#6B6F68]">הגיש/ה ניחושים · ממתין/ה לתשלום</span>
-                      </span>
+              {/* Sent predictions but closed the app before the payment popup;
+                  it opens again on their next visit. */}
+              {waiting.length > 0 && (
+                <div className="bg-gold-light flex flex-col gap-0.5 rounded-2xl px-3 py-2.5">
+                  <span className="text-xs font-extrabold text-[#5C4400]">לא השלימו תשלום</span>
+                  <span className="text-[11px] text-[#6E5200]">שלחו ניחושים ויצאו לפני חלון התשלום. בכניסה הבאה הוא ייפתח להם שוב</span>
+                  {waiting.map((p) => (
+                    <div key={p.participationId} className="flex min-h-[44px] items-center gap-2.5">
+                      <Avatar avatar={p.avatar} size={32} />
+                      <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{p.name}</span>
                       <button
                         type="button"
-                        onClick={() => removeFromWaiting(p)}
+                        onClick={() => removeFromRound(p)}
                         className="min-h-10 rounded-xl border-[1.5px] border-[#D9C48A] px-2.5 text-xs font-extrabold text-[#3F4440]"
                       >
                         הסרה
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => approve(p)}
-                        className="min-h-10 rounded-xl bg-pitch-600 px-3.5 text-[13px] font-extrabold text-white"
-                      >
-                        אישור
-                      </button>
                     </div>
-                  ))
-                )}
-              </div>
+                  ))}
+                </div>
+              )}
 
               <div className="mt-0.5 flex items-center justify-between">
-                <span className="text-xs font-extrabold text-muted">אושרו למחזור</span>
+                <span className="text-xs font-extrabold text-muted">משתתפים במחזור</span>
                 <span className="rounded-full bg-green-50 px-[9px] py-0.5 font-display text-[13px] font-semibold text-[#14512D]">
                   {approved.length}
                 </span>
@@ -442,63 +387,21 @@ export default function ManagerDashboard() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => unapprove(p)}
-                      aria-label={`החזרת ${p.name} להמתנה`}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#6B6F68] hover:bg-white"
+                      onClick={() => removeFromRound(p)}
+                      aria-label={`הסרת ${p.name} מהמחזור`}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#6B6F68] hover:bg-white hover:text-danger"
                     >
-                      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M9 14l-5-5 5-5" />
-                        <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+                      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                        <path d="M6 6l12 12M18 6L6 18" />
                       </svg>
                     </button>
                   </div>
                 ))}
               </div>
-              {approved.length > 0 && <span className="text-[11px] text-[#6B6F68]">החץ מחזיר משתתף להמתנה</span>}
-
-              {roundStatus === "finished" && approved.length > 0 && (
-                <div className="flex flex-col gap-2.5 border-t border-dashed border-[#E3C2BE] pt-3">
-                  <div className="flex items-center justify-between gap-2.5">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-[13px] font-extrabold text-[#8C1D18]">איפוס משתתפים מאושרים</span>
-                      <span className="text-[11px] text-[#6B6F68]">לפתיחת מחזור חדש. דורש אישור נוסף</span>
-                    </div>
-                    {!confirmReset && (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmReset(true)}
-                        className="min-h-10 rounded-xl border-[1.5px] border-[#E8B4AF] px-2.5 text-xs font-extrabold text-danger"
-                      >
-                        איפוס
-                      </button>
-                    )}
-                  </div>
-                  {confirmReset && (
-                    <div className="flex flex-col gap-2 rounded-xl bg-[#FDF1F0] p-3">
-                      <span className="text-[13px] text-[#8C1D18]">
-                        כל {approved.length} המאושרים למחזור {roundNumber} יחזרו ל״ממתינים לאישור״. אי אפשר לבטל.
-                      </span>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          disabled={resetting}
-                          onClick={() => setConfirmReset(false)}
-                          className="min-h-10 flex-1 rounded-xl border-[1.5px] border-miss bg-white text-xs font-extrabold"
-                        >
-                          ביטול
-                        </button>
-                        <button
-                          type="button"
-                          disabled={resetting}
-                          onClick={resetAllApproved}
-                          className="min-h-10 flex-1 rounded-xl bg-danger text-xs font-extrabold text-white disabled:opacity-50"
-                        >
-                          {resetting ? "מאפס..." : "כן, לאפס"}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
+              {approved.length > 0 && (
+                <span className="text-[11px] text-[#6B6F68]">
+                  המשתתפים מאשרים את עצמם. ה־✕ מסיר מי שלא שילם (מי ששיחק בסיבוב חינם מקבל אותו בחזרה)
+                </span>
               )}
             </Section>
 

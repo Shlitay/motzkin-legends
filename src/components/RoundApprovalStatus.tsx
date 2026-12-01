@@ -86,7 +86,7 @@ export function ApprovalChip() {
   if (p.status === "waiting") {
     return (
       <span className="inline-flex items-center gap-[5px] rounded-full bg-cream px-2.5 py-1 text-xs font-bold text-[#6E5200]">
-        ממתין לאישור
+        התשלום לא הושלם
       </span>
     );
   }
@@ -117,7 +117,7 @@ export default function RoundApprovalStatus() {
   if (p.status === "rejected") {
     return (
       <section className="w-full max-w-md rounded-2xl border border-[#F0C9C5] bg-[#FDF1F0] p-4 text-sm font-semibold text-danger">
-        לא אושרתם למחזור {p.round.round_number}. פנו למנהל אם זו טעות.
+        הוסרתם ממחזור {p.round.round_number}. פנו למנהל אם זו טעות.
       </section>
     );
   }
@@ -134,14 +134,14 @@ export default function RoundApprovalStatus() {
           {p.status === "approved"
             ? "ההשתתפות שלכם אושרה ✓"
             : p.status === "waiting"
-            ? "ממתינים לאישור התשלום"
+            ? "עוד שלב אחד: התשלום"
             : `רוצים להשתתף במחזור ${p.round.round_number}?`}
         </span>
         <span className="text-[13px] text-[#6E5200]">
           {p.status === "approved"
             ? "קישור התשלום בפייבוקס נשאר כאן עד שהמחזור מתחיל."
             : p.status === "waiting"
-            ? "כבר שלחתם? אשרו כאן ותיכנסו מיד. עוד לא? הקישור לפייבוקס כאן."
+            ? "שלחו בפייבוקס, או אשרו שכבר שלחתם, ותיכנסו מיד."
             : `שולחים ‎${ENTRY_FEE_ILS} ש״ח בפייבוקס ונכנסים לקופה.`}
         </span>
       </div>
