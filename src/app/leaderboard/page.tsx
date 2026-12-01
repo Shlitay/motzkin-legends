@@ -187,8 +187,16 @@ function PodiumSpot({
       className="flex min-w-0 flex-1 flex-col items-center gap-1.5"
       aria-label={`מקום ${place}: ${row.name}, ${row.points} נקודות, ${row.exact} בולים, ${row.towards} כיוונים`}
     >
-      {place === 1 && (
-        <svg aria-hidden="true" width="34" height="26" viewBox="0 0 24 18">
+      {/* Winnings above the avatar; for 1st the crown sits right on the pill. */}
+      <span className="flex flex-col items-center">
+        {place === 1 && (
+          <svg
+            aria-hidden="true"
+            width="34"
+            height="26"
+            viewBox="0 0 24 18"
+            className={"relative z-10 " + (prize > 0 ? "-mb-[9px]" : "")}
+          >
           <defs>
             <linearGradient id="lbCrown" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor="#A47A14" />
@@ -206,7 +214,6 @@ function PodiumSpot({
           </g>
         </svg>
       )}
-      {/* The winnings, above the avatar (crown on top for 1st). */}
       {prize > 0 && (
         <span
           dir="ltr"
@@ -218,6 +225,7 @@ function PodiumSpot({
           ₪{prize}
         </span>
       )}
+      </span>
       <span className="relative">
         <span
           className={"flex items-center justify-center overflow-hidden rounded-full [--gold-fill:#fff] " + s.ring}
