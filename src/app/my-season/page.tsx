@@ -9,14 +9,14 @@ import TopBar from "@/components/TopBar";
 import { createClient } from "@/lib/supabase/client";
 
 // "העונה שלי" — personal season stats + milestone road (add-my-season-stats.sql).
-// Only the signed-in player's own numbers; finished matches only.
+// Only the signed-in player's own numbers, current season only (owner,
+// 2026-12-01: no switching back to earlier seasons); finished matches only.
 
 type Counted = { n: number; scored: number };
 type RoundStat = { round: number; rank: number | null; points: number; exact: number; towards: number; players: number };
 type Stats = {
   season_id: string;
   season_name: string;
-  seasons: { id: string; name: string }[];
   matches: number;
   exact: number;
   towards: number;
@@ -166,14 +166,13 @@ function biasSentence(b: Stats["bias"]): string {
 export default function MySeasonPage() {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
-  const [seasonId, setSeasonId] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
     (async () => {
-      const { data } = await supabase.rpc("my_season_stats", { p_season_id: seasonId });
+      const { data } = await supabase.rpc("my_season_stats", { p_season_id: null });
       if (!active) return;
       setStats((data as Stats) ?? null);
       setLoaded(true);
@@ -181,7 +180,7 @@ export default function MySeasonPage() {
     return () => {
       active = false;
     };
-  }, [supabase, seasonId]);
+  }, [supabase]);
 
   const s = stats;
   const played = s ? s.exact + s.towards : 0;
@@ -216,29 +215,6 @@ export default function MySeasonPage() {
               חזרה
             </button>
           </div>
-
-          {s && s.seasons.length > 1 && (
-            <div className="flex gap-1.5" role="tablist" aria-label="עונה">
-              {s.seasons.map((se) => {
-                const on = se.id === s.season_id;
-                return (
-                  <button
-                    key={se.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    onClick={() => setSeasonId(se.id)}
-                    className={
-                      "min-h-8 rounded-full border px-3.5 text-xs font-extrabold " +
-                      (on ? "border-pitch-800 bg-pitch-800 text-chalk" : "border-line bg-white text-muted")
-                    }
-                  >
-                    {se.name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
 
           {!s ? (
             <p className="py-10 text-center text-sm text-muted">לא הצלחנו לטעון את הנתונים. נסו שוב.</p>
