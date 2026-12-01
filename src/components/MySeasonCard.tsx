@@ -7,7 +7,7 @@ import type { MilestoneStatus } from "@/lib/milestones";
 import { createClient } from "@/lib/supabase/client";
 
 // "העונה שלי" card in the profile sheet: the milestone road + a link to the
-// full /my-season screen. Personal only (my_milestone_status reads auth.uid()).
+// full /stats screen. Personal only (my_milestone_status reads auth.uid()).
 export default function MySeasonCard() {
   const [status, setStatus] = useState<MilestoneStatus | null>(null);
 
@@ -35,7 +35,7 @@ export default function MySeasonCard() {
       </div>
       <SeasonRoad exact={status.exact} towards={status.towards} />
       <Link
-        href="/my-season"
+        href="/stats"
         className="border-t border-line pt-2.5 text-center text-[13px] font-extrabold text-pitch-600"
       >
         לכל הנתונים שלי ←

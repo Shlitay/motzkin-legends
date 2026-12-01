@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Logo from "@/components/Logo";
 import InviteFriendsButton from "@/components/InviteFriendsButton";
@@ -27,6 +28,7 @@ export default function TopBar({
   const resolvedAction = usingDefaultAction ? DEFAULT_ACTION : rightAction;
 
   const [isManager, setIsManager] = useState(!usingDefaultAction);
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!usingDefaultAction) return;
@@ -73,6 +75,22 @@ export default function TopBar({
 
       <div className="flex items-center gap-1.5">
         <JackpotBadge />
+        <Link
+          href="/stats"
+          aria-label="הנתונים שלי"
+          aria-current={pathname === "/stats" ? "page" : undefined}
+          className={
+            "flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-bold text-chalk max-[379px]:w-10 max-[379px]:justify-center max-[379px]:px-0 " +
+            (pathname === "/stats"
+              ? "border-gold-500 bg-pitch-600"
+              : "border-pitch-line bg-pitch-900 hover:bg-pitch-800")
+          }
+        >
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+          </svg>
+          <span className={"max-[379px]:hidden" + (isManager && usingDefaultAction ? " max-[439px]:hidden" : "")}>הנתונים שלי</span>
+        </Link>
         <InviteFriendsButton />
 
         {resolvedAction && isManager && (
