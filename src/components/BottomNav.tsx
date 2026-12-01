@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import FloatingCountdown from "@/components/FloatingCountdown";
+import MilestonePopup from "@/components/MilestonePopup";
 import ProfileModal from "@/components/ProfileModal";
 import { createClient } from "@/lib/supabase/client";
 
@@ -128,6 +129,7 @@ export default function BottomNav() {
 
       <FloatingCountdown />
 
+      <MilestonePopup />
       {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
     </>
   );

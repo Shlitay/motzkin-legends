@@ -12,6 +12,7 @@ import {
   randomFreeAvatar,
   useTakenAvatars,
 } from "@/components/AvatarPicker";
+import MySeasonCard from "@/components/MySeasonCard";
 import { getCurrentRound } from "@/lib/currentRound";
 import { createClient } from "@/lib/supabase/client";
 
@@ -230,6 +231,8 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
                 ))}
               </div>
             )}
+
+            <MySeasonCard />
 
             {/* nickname */}
             <div className="flex flex-col gap-1.5">
