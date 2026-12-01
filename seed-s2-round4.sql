@@ -1,5 +1,5 @@
 -- Season 2, round 4 (added 2026-12-01).
---   Saturday 5.12 (4 matches, Israeli Premier League)
+--   Saturday 5.12 (5): Chelsea-Liverpool + 4 Israeli Premier League
 --   Sunday 6.12 (4): Lazio-Atalanta, Athletic Bilbao-Real Madrid,
 --                    Tottenham-Arsenal, Beitar-Hapoel Beer Sheva
 --   Monday 7.12 (2): Maccabi Netanya-Maccabi Petah Tikva, Bnei Sakhnin-Hapoel Tel Aviv.
@@ -37,7 +37,7 @@ insert into team_api_ids (team_name, api_team_id, api_name) values
 on conflict do nothing;
 
 insert into rounds (season_id, round_number, deadline_at, status)
-select s.id, 4, '2026-12-05T13:00:00Z'::timestamptz, 'open'
+select s.id, 4, '2026-12-05T12:30:00Z'::timestamptz, 'open'
 from seasons s
 where s.name = 'עונה 2'
 on conflict (season_id, round_number) do nothing;
@@ -48,6 +48,7 @@ from rounds r
 join seasons s on s.id = r.season_id and s.name = 'עונה 2'
 cross join (values
   -- Saturday 5.12
+  ('צ׳לסי',           'ליברפול',           '2026-12-05T12:30:00Z'::timestamptz),
   ('מכבי תל אביב',    'עירוני טבריה',      '2026-12-05T13:00:00Z'::timestamptz),
   ('הפועל פתח תקווה', 'הפועל קריית שמונה', '2026-12-05T15:30:00Z'::timestamptz),
   ('הפועל רמת גן',    'הפועל ירושלים',     '2026-12-05T16:00:00Z'::timestamptz),
