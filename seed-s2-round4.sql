@@ -1,17 +1,25 @@
 -- Season 2, round 4 (added 2026-12-01).
---   Saturday 5.12 (4 matches, Israeli Premier League).
+--   Saturday 5.12 (4 matches, Israeli Premier League)
+--   Sunday 6.12 (3): Lazio-Atalanta, Tottenham-Arsenal, Beitar-Hapoel Beer Sheva.
 -- Source: user-provided screenshots, 2026-12-01. Left team is home (LTR).
 -- Times IST (UTC+2) -> UTC -2h. Deadline = first kickoff, re-synced at the
 -- end so a re-run after an earlier match is added moves it too.
 -- predictions_open_at left unset (open now), per migration 34. Odds are not
 -- seeded: score_feed_odds_tick() fetches them after the matches.
--- Every team already exists, with a crest and a team_api_ids row.
+-- Every team already exists with a crest; Tottenham gets its missing
+-- team_api_ids row (API-Football ID 47) so the score feed links its match.
 --
 -- Safe to re-run: a match is inserted only if that exact fixture isn't in
 -- round 4 yet, so re-running an updated version (more days) only adds
 -- what's new.
 
 begin;
+
+-- No conflict target: skips a team that already has a row or an ID that's
+-- already mapped.
+insert into team_api_ids (team_name, api_team_id, api_name) values
+  ('טוטנהאם', 47, 'Tottenham')
+on conflict do nothing;
 
 insert into rounds (season_id, round_number, deadline_at, status)
 select s.id, 4, '2026-12-05T13:00:00Z'::timestamptz, 'open'
@@ -28,7 +36,11 @@ cross join (values
   ('מכבי תל אביב',    'עירוני טבריה',      '2026-12-05T13:00:00Z'::timestamptz),
   ('הפועל פתח תקווה', 'הפועל קריית שמונה', '2026-12-05T15:30:00Z'::timestamptz),
   ('הפועל רמת גן',    'הפועל ירושלים',     '2026-12-05T16:00:00Z'::timestamptz),
-  ('הפועל חיפה',      'מכבי חיפה',         '2026-12-05T17:30:00Z'::timestamptz)
+  ('הפועל חיפה',      'מכבי חיפה',         '2026-12-05T17:30:00Z'::timestamptz),
+  -- Sunday 6.12
+  ('לאציו',           'אטלנטה',            '2026-12-06T14:00:00Z'::timestamptz),
+  ('טוטנהאם',         'ארסנל',             '2026-12-06T16:30:00Z'::timestamptz),
+  ('בית"ר ירושלים',   'הפועל באר שבע',     '2026-12-06T18:30:00Z'::timestamptz)
 ) as f(home_team, away_team, kickoff_at)
 where r.round_number = 4
   and not exists (
