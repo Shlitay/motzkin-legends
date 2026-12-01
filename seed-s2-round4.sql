@@ -1,15 +1,18 @@
 -- Season 2, round 4 (added 2026-12-01).
 --   Saturday 5.12 (4 matches, Israeli Premier League)
---   Sunday 6.12 (3): Lazio-Atalanta, Tottenham-Arsenal, Beitar-Hapoel Beer Sheva
+--   Sunday 6.12 (4): Lazio-Atalanta, Athletic Bilbao-Real Madrid,
+--                    Tottenham-Arsenal, Beitar-Hapoel Beer Sheva
 --   Monday 7.12 (2): Maccabi Netanya-Maccabi Petah Tikva, Bnei Sakhnin-Hapoel Tel Aviv.
 -- Source: user-provided screenshots, 2026-12-01. Left team is home (LTR).
 -- Times IST (UTC+2) -> UTC -2h. Deadline = first kickoff, re-synced at the
 -- end so a re-run after an earlier match is added moves it too.
 -- predictions_open_at left unset (open now), per migration 34. Odds are not
 -- seeded: score_feed_odds_tick() fetches them after the matches.
--- Every team already exists with a crest. Two get their missing team_api_ids
--- row so the score feed links their matches: Tottenham (API ID 47) and
--- Maccabi Petah Tikva (by API name, ID unknown, like Hapoel Tel Aviv).
+-- One new team: Athletic Bilbao (La Liga, API ID 531, crest in
+-- public/team-logos/). Every other team already exists with a crest. Two
+-- get their missing team_api_ids row so the score feed links their matches:
+-- Tottenham (API ID 47) and Maccabi Petah Tikva (by API name, ID unknown,
+-- like Hapoel Tel Aviv).
 --
 -- Safe to re-run: a match is inserted only if that exact fixture isn't in
 -- round 4 yet, so re-running an updated version (more days) only adds
@@ -17,11 +20,20 @@
 
 begin;
 
+insert into teams (name) values ('אתלטיק בילבאו')
+on conflict (name) do nothing;
+
+insert into team_leagues (team_id, league_id)
+select t.id, l.id from teams t join leagues l on l.name = 'La Liga'
+where t.name = 'אתלטיק בילבאו'
+on conflict do nothing;
+
 -- No conflict target: skips a team that already has a row or an ID that's
 -- already mapped.
 insert into team_api_ids (team_name, api_team_id, api_name) values
   ('טוטנהאם',        47,   'Tottenham'),
-  ('מכבי פתח תקווה', null, 'Maccabi Petah Tikva')
+  ('מכבי פתח תקווה', null, 'Maccabi Petah Tikva'),
+  ('אתלטיק בילבאו',  531,  'Athletic Club')
 on conflict do nothing;
 
 insert into rounds (season_id, round_number, deadline_at, status)
@@ -42,6 +54,7 @@ cross join (values
   ('הפועל חיפה',      'מכבי חיפה',         '2026-12-05T17:30:00Z'::timestamptz),
   -- Sunday 6.12
   ('לאציו',           'אטלנטה',            '2026-12-06T14:00:00Z'::timestamptz),
+  ('אתלטיק בילבאו',   'ריאל מדריד',        '2026-12-06T15:15:00Z'::timestamptz),
   ('טוטנהאם',         'ארסנל',             '2026-12-06T16:30:00Z'::timestamptz),
   ('בית"ר ירושלים',   'הפועל באר שבע',     '2026-12-06T18:30:00Z'::timestamptz),
   -- Monday 7.12
