@@ -14,7 +14,15 @@ export const PARTICIPATION_CHANGED = "participation-changed";
 type ParticipationStatus = "waiting" | "approved" | "rejected" | null;
 
 function useParticipation() {
-  const [state, setState] = useState<{ round: CurrentRound; status: ParticipationStatus; started: boolean } | null>(null);
+  const [state, setState] = useState<{
+    round: CurrentRound;
+    status: ParticipationStatus;
+    started: boolean;
+    // This round is played on a free round (add-free-rounds.sql).
+    onFreeRound: boolean;
+    // Free rounds still left after this one.
+    freeLeft: number;
+  } | null>(null);
 
   const [version, setVersion] = useState(0);
 
@@ -33,15 +41,20 @@ function useParticipation() {
       if (!user) return;
       const round = await getCurrentRound(supabase);
       if (!round) return;
-      const { data } = await supabase
-        .from("round_participation")
-        .select("payment_status")
-        .eq("user_id", user.id)
-        .eq("round_id", round.id)
-        .maybeSingle();
+      const [{ data }, { data: freeLeft }] = await Promise.all([
+        supabase
+          .from("round_participation")
+          .select("payment_status, paid_with_free_round")
+          .eq("user_id", user.id)
+          .eq("round_id", round.id)
+          .maybeSingle(),
+        supabase.rpc("my_free_rounds"),
+      ]);
       setState({
         round,
         status: data?.payment_status ?? null,
+        onFreeRound: data?.paid_with_free_round ?? false,
+        freeLeft: (freeLeft as number | null) ?? 0,
         // First kickoff passed (deadline_at = the round's first kickoff).
         started: Date.now() >= new Date(round.deadline_at).getTime(),
       });
@@ -109,6 +122,11 @@ export default function RoundApprovalStatus() {
     );
   }
 
+  // Free rounds (2nd/3rd place prizes): no Paybox at all.
+  if (p.onFreeRound || (p.status !== "approved" && p.freeLeft > 0)) {
+    return <FreeRoundBox roundId={p.round.id} status={p.status} onFreeRound={p.onFreeRound} freeLeft={p.freeLeft} />;
+  }
+
   return (
     <section className="flex w-full max-w-md flex-col gap-3 rounded-2xl border border-[#EAD9A6] bg-cream p-4">
       <div className="flex flex-col gap-1">
@@ -129,6 +147,73 @@ export default function RoundApprovalStatus() {
       </div>
       <PayboxLink />
       {p.status === "waiting" && <ConfirmPaidButton roundId={p.round.id} />}
+    </section>
+  );
+}
+
+const freeRoundsText = (n: number) => (n === 1 ? "סיבוב חינם אחד" : `${n} סיבובי חינם`);
+
+function FreeRoundBox({
+  roundId,
+  status,
+  onFreeRound,
+  freeLeft,
+}: {
+  roundId: string;
+  status: ParticipationStatus;
+  onFreeRound: boolean;
+  freeLeft: number;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Normally the first predictions use the free round on their own
+  // (predictions/page.tsx); this button is the fallback if that failed.
+  async function applyFreeRound() {
+    setBusy(true);
+    setError(null);
+    const { error: rpcError } = await createClient().rpc("use_free_round", { p_round_id: roundId });
+    setBusy(false);
+    if (rpcError) {
+      setError("משהו השתבש, נסו שוב.");
+      return;
+    }
+    window.dispatchEvent(new Event(PARTICIPATION_CHANGED));
+  }
+
+  return (
+    <section className="flex w-full max-w-md flex-col gap-3 rounded-2xl border border-[#B9D3C1] bg-green-50 p-4">
+      <div className="flex flex-col gap-1">
+        <span className="text-[15px] font-extrabold text-[#14512D]">
+          {onFreeRound
+            ? "המחזור הזה על חשבון סיבוב חינם 🎁"
+            : freeLeft === 1
+            ? "יש לך סיבוב חינם 🎁"
+            : `נשארו לך עוד ${freeLeft} סיבובי חינם 🎁`}
+        </span>
+        <span className="text-[13px] text-[#2E5A3C]">
+          {onFreeRound
+            ? freeLeft > 0
+              ? `אחרי המחזור הזה נשארו לך עוד ${freeRoundsText(freeLeft)}.`
+              : "בלי תשלום בפייבוקס. בהצלחה!"
+            : status === "waiting"
+            ? "המחזור הזה בלי תשלום. אשרו ותיכנסו מיד."
+            : "שלחו ניחושים, והמחזור הזה בלי תשלום."}
+        </span>
+      </div>
+      {!onFreeRound && status === "waiting" && (
+        <>
+          <button
+            type="button"
+            onClick={applyFreeRound}
+            disabled={busy}
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-pitch-800 px-4 text-sm font-bold text-chalk disabled:opacity-60"
+          >
+            {busy ? "מאשר..." : "שימוש בסיבוב חינם"}
+          </button>
+          {error && <span className="text-center text-xs font-semibold text-danger">{error}</span>}
+        </>
+      )}
     </section>
   );
 }

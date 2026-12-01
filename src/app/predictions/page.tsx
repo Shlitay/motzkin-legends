@@ -6,7 +6,7 @@ import BottomNav from "@/components/BottomNav";
 import LoadingScreen from "@/components/LoadingScreen";
 import { scrollToNextUnpredicted } from "@/components/FloatingCountdown";
 import { ChevronIcon } from "@/components/icons";
-import RoundApprovalStatus, { ApprovalChip } from "@/components/RoundApprovalStatus";
+import RoundApprovalStatus, { ApprovalChip, PARTICIPATION_CHANGED } from "@/components/RoundApprovalStatus";
 import InstallPrompt, { shouldOfferInstall } from "@/components/InstallPrompt";
 import PaymentPrompt from "@/components/PaymentPrompt";
 import RoundIntroPopup from "@/components/RoundIntroPopup";
@@ -385,6 +385,15 @@ export default function PredictionsPage() {
       .eq("round_id", selectedRoundId)
       .maybeSingle();
     if (participation?.payment_status === "waiting") {
+      // A free round left (2nd/3rd place prize): use it, no Paybox popup.
+      const { data: freeLeft } = await supabase.rpc("my_free_rounds");
+      if (((freeLeft as number | null) ?? 0) > 0) {
+        const { error: freeError } = await supabase.rpc("use_free_round", { p_round_id: selectedRoundId });
+        window.dispatchEvent(new Event(PARTICIPATION_CHANGED));
+        // If it failed, the box above still offers the free round.
+        if (!freeError && shouldOfferInstall()) setShowInstall(true);
+        return;
+      }
       setShowPayment(true);
       return;
     }

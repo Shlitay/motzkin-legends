@@ -19,13 +19,22 @@ import { createClient } from "@/lib/supabase/client";
 
 // selfConfirmed: approved by the player's own "I already sent" (PaymentPrompt),
 // so the manager knows to check it against Paybox.
-type Participant = { participationId: string; userId: string; name: string; avatar: string | null; selfConfirmed: boolean };
+type Participant = {
+  participationId: string;
+  userId: string;
+  name: string;
+  avatar: string | null;
+  selfConfirmed: boolean;
+  // Played on a free round (2nd/3rd place prize, add-free-rounds.sql).
+  freeRound: boolean;
+};
 
 type RawParticipationRow = {
   id: string;
   user_id: string;
   payment_status: string;
   self_confirmed_at: string | null;
+  paid_with_free_round: boolean;
   users: { full_name: string; nickname: string | null; avatar: string | null } | null;
 };
 
@@ -142,7 +151,7 @@ export default function ManagerDashboard() {
       const [{ data: rows, error: rowsError }, , { data: rule }, { count: seen }] = await Promise.all([
         supabase
           .from("round_participation")
-          .select("id, user_id, payment_status, self_confirmed_at, users(full_name, nickname, avatar)")
+          .select("id, user_id, payment_status, self_confirmed_at, paid_with_free_round, users(full_name, nickname, avatar)")
           .eq("round_id", round.id)
           .overrideTypes<RawParticipationRow[], { merge: false }>(),
         loadMatches(round.id),
@@ -167,6 +176,7 @@ export default function ManagerDashboard() {
         name: row.users?.nickname ?? row.users?.full_name ?? "לא ידוע",
         avatar: row.users?.avatar ?? null,
         selfConfirmed: row.self_confirmed_at !== null,
+        freeRound: row.paid_with_free_round,
       });
       const all = rows ?? [];
       setWaiting(all.filter((r) => r.payment_status === "waiting").map(toParticipant));
@@ -190,8 +200,9 @@ export default function ManagerDashboard() {
   async function setPaymentStatus(participationId: string, status: "waiting" | "approved" | "rejected") {
     const { error: updateError } = await supabase
       .from("round_participation")
-      // A manager decision replaces the player's own "I already sent".
-      .update({ payment_status: status, self_confirmed_at: null })
+      // A manager decision replaces the player's own "I already sent" or free
+      // round (the free round goes back to their balance).
+      .update({ payment_status: status, self_confirmed_at: null, paid_with_free_round: false })
       .eq("id", participationId);
     setError(updateError ? updateError.message : null);
     return !updateError;
@@ -200,7 +211,7 @@ export default function ManagerDashboard() {
   async function approve(person: Participant) {
     if (!(await setPaymentStatus(person.participationId, "approved"))) return;
     setWaiting((w) => w.filter((p) => p.participationId !== person.participationId));
-    setApproved((a) => [...a, { ...person, selfConfirmed: false }]);
+    setApproved((a) => [...a, { ...person, selfConfirmed: false, freeRound: false }]);
     // Backfills default predictions for matches that already kicked off
     // (approval after the round locked), then recomputes standings. No-op
     // for an on-time approval.
@@ -216,7 +227,7 @@ export default function ManagerDashboard() {
   async function unapprove(person: Participant) {
     if (!(await setPaymentStatus(person.participationId, "waiting"))) return;
     setApproved((a) => a.filter((p) => p.participationId !== person.participationId));
-    setWaiting((w) => [...w, { ...person, selfConfirmed: false }]);
+    setWaiting((w) => [...w, { ...person, selfConfirmed: false, freeRound: false }]);
   }
 
   // Clears someone off the waiting list WITHOUT deleting their row: every
@@ -427,6 +438,7 @@ export default function ManagerDashboard() {
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-[13px] font-bold">{p.name}</span>
                       {p.selfConfirmed && <span className="text-[10px] font-bold text-[#6E5200]">דיווח עצמי</span>}
+                      {p.freeRound && <span className="text-[10px] font-bold text-[#14512D]">סיבוב חינם</span>}
                     </span>
                     <button
                       type="button"
