@@ -107,7 +107,7 @@ export default function LoginPage() {
               <br />
               <span className="text-gold [-webkit-text-stroke:.6px_#8A6A12]">תהיו אגדה.</span>
             </h2>
-            <p className="text-sm text-muted">11 משחקי ליגת העל בכל מחזור, קופה אחת לזוכה.</p>
+            <p className="text-sm text-muted">יש דשא יש משחק! נחשו 11 משחקים</p>
           </div>
 
           <div className="flex items-start gap-1">
