@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Logo from "@/components/Logo";
-import DonateButton from "@/components/DonateButton";
 import InviteFriendsButton from "@/components/InviteFriendsButton";
 import JackpotBadge from "@/components/JackpotBadge";
 import { createClient } from "@/lib/supabase/client";
@@ -75,7 +74,6 @@ export default function TopBar({
       <div className="flex items-center gap-1.5">
         <JackpotBadge />
         <InviteFriendsButton />
-        <DonateButton />
 
         {resolvedAction && isManager && (
           <Link
