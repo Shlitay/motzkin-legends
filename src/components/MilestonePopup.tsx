@@ -53,7 +53,6 @@ export default function MilestonePopup() {
   const step = exact ? EXACT_STEP : TOWARDS_STEP;
   const word = exact ? "בולים" : "בכיוון";
   const nth = current.level / step;
-  const shareText = `${exact ? "⭐" : "⚽"} הגעתי ל־${current.level} ${word} ב${season.name} של Prediction Legends! https://prediction-legends.com`;
 
   async function dismiss() {
     const seen = current;
@@ -111,14 +110,6 @@ export default function MilestonePopup() {
         >
           יאללה, ממשיכים
         </button>
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="relative min-h-9 text-[13px] font-extrabold leading-9 text-pitch-600"
-        >
-          שיתוף בוואטסאפ
-        </a>
       </section>
     </div>
   );
