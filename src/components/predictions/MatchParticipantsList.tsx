@@ -72,16 +72,26 @@ export default function MatchParticipantsList({
 
   const hasScore = homeScore !== null && awayScore !== null;
 
+  // Players who picked exactly the same score as me: they're the ones who'd
+  // also get the bullseye points if that score comes true.
+  const mine = currentUserId ? predictions.get(currentUserId) : undefined;
+  const sameAsMine = (pred: PredictionRow) =>
+    mine !== undefined &&
+    pred.user_id !== currentUserId &&
+    pred.pred_home_score === mine.pred_home_score &&
+    pred.pred_away_score === mine.pred_away_score;
+
   const rows = standingsOrder
     .map((entry, i) => {
       const pred = predictions.get(entry.userId);
       if (!pred) return null;
       const kind = hasScore ? outcomeKind(pred.pred_home_score, pred.pred_away_score, homeScore, awayScore) : null;
       const points = hasScore ? computePoints(pred.pred_home_score, pred.pred_away_score, homeScore, awayScore, rules) : null;
-      return { entry, rank: i + 1, pred, kind, points, me: entry.userId === currentUserId };
+      return { entry, rank: i + 1, pred, kind, points, me: entry.userId === currentUserId, same: sameAsMine(pred) };
     })
     .filter((r) => r !== null);
 
+  const sameCount = rows.filter((r) => r.same).length;
   const ex = rows.filter((r) => r.kind === "exact").length;
   const ms = rows.filter((r) => r.kind === "miss").length;
   const dr = rows.filter((r) => r.kind !== null && r.kind !== "exact" && r.kind !== "miss").length;
@@ -100,6 +110,18 @@ export default function MatchParticipantsList({
             </span>
             {started && <span className="font-semibold text-muted">{final ? "נקודות" : "נקודות כרגע"}</span>}
           </div>
+
+          {/* away:home, so the score reads like the rows in RTL (see score-feed-summary-score-order.sql) */}
+          {mine && (
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1F4E8C]">
+              <span className="h-2 w-2 rounded-full bg-[#2F6FD0]" />
+              {sameCount === 0
+                ? `אף אחד לא ניחש ${mine.pred_away_score}:${mine.pred_home_score} כמוך`
+                : sameCount === 1
+                ? `עוד משתתף אחד ניחש ${mine.pred_away_score}:${mine.pred_home_score} כמוך`
+                : `עוד ${sameCount} משתתפים ניחשו ${mine.pred_away_score}:${mine.pred_home_score} כמוך`}
+            </div>
+          )}
 
           {hasScore && (
             <>
@@ -139,8 +161,18 @@ export default function MatchParticipantsList({
                 <span className={"truncate text-[13px] " + (r.me ? "font-extrabold" : "font-semibold")}>
                   {r.entry.name}
                   {r.me && " (אתה)"}
+                  {r.same && (
+                    <span className="ms-1.5 inline-block rounded-full bg-[#E6EFFB] px-1.5 py-px align-middle text-[10px] font-extrabold text-[#1F4E8C]">
+                      כמוך
+                    </span>
+                  )}
                 </span>
-                <span className="inline-flex justify-center gap-[3px] font-display text-[13px] font-semibold">
+                <span
+                  className={
+                    "inline-flex justify-center gap-[3px] rounded-md font-display text-[13px] font-semibold " +
+                    (r.same ? "bg-[#E6EFFB] text-[#1F4E8C]" : "")
+                  }
+                >
                   <span>{r.pred.pred_home_score}</span>
                   <span>:</span>
                   <span>{r.pred.pred_away_score}</span>
