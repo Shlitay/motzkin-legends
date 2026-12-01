@@ -143,6 +143,7 @@ const PODIUM = {
     block: "bg-gold h-[124px]",
     rank: "text-[#5C4400]",
     pts: "text-gold-ink text-[32px]",
+    prize: "bg-gold text-gold-ink text-[17px]",
   },
   2: {
     ring: "border-[3px] border-[#C9CDD2] bg-white",
@@ -150,6 +151,7 @@ const PODIUM = {
     block: "h-[96px] bg-[linear-gradient(160deg,#E9ECEF_0%,#FFFFFF_45%,#C9CDD2_100%)]",
     rank: "text-[#55606B]",
     pts: "text-[#2E3A44] text-[26px]",
+    prize: "bg-[linear-gradient(160deg,#E9ECEF_0%,#FFFFFF_45%,#C9CDD2_100%)] text-[#2E3A44] text-[15px]",
   },
   3: {
     ring: "border-[3px] border-[#C98A5A] bg-white",
@@ -157,6 +159,7 @@ const PODIUM = {
     block: "h-[80px] bg-[linear-gradient(160deg,#E7B48A_0%,#F6DCC4_45%,#B9774A_100%)]",
     rank: "text-[#6B3A17]",
     pts: "text-[#4A2810] text-[26px]",
+    prize: "bg-[linear-gradient(160deg,#E7B48A_0%,#F6DCC4_45%,#B9774A_100%)] text-[#4A2810] text-[15px]",
   },
 } as const;
 
@@ -203,6 +206,18 @@ function PodiumSpot({
           </g>
         </svg>
       )}
+      {/* The winnings, above the avatar (crown on top for 1st). */}
+      {prize > 0 && (
+        <span
+          dir="ltr"
+          className={
+            "rounded-full px-3 py-0.5 font-display font-bold leading-tight shadow-[0_2px_8px_rgba(0,0,0,.35)] ring-1 ring-white/40 " +
+            s.prize
+          }
+        >
+          ₪{prize}
+        </span>
+      )}
       <span className="relative">
         <span
           className={"flex items-center justify-center overflow-hidden rounded-full [--gold-fill:#fff] " + s.ring}
@@ -241,11 +256,6 @@ function PodiumSpot({
             {row.towards}
           </span>
         </span>
-        {prize > 0 && (
-          <span className={"mt-1 font-display text-xs font-semibold " + s.rank} dir="ltr">
-            ₪{prize}
-          </span>
-        )}
       </span>
     </button>
   );
