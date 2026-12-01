@@ -80,16 +80,16 @@ export default function TopBar({
           aria-label="הנתונים שלי"
           aria-current={pathname === "/stats" ? "page" : undefined}
           className={
-            "flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-bold text-chalk max-[379px]:w-10 max-[379px]:justify-center max-[379px]:px-0 " +
+            "flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-[4px] text-xs font-bold leading-4 text-chalk " +
             (pathname === "/stats"
               ? "border-gold-500 bg-pitch-600"
               : "border-pitch-line bg-pitch-900 hover:bg-pitch-800")
           }
         >
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
           </svg>
-          <span className={"max-[379px]:hidden" + (isManager && usingDefaultAction ? " max-[439px]:hidden" : "")}>הנתונים שלי</span>
+          <span>{"סטט'"}</span>
         </Link>
         <InviteFriendsButton />
 
