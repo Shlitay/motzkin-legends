@@ -410,7 +410,7 @@ export default function LeaderboardPage() {
   const leader = seasonRows[0];
 
   return (
-    <main className="flex min-h-screen flex-col items-center px-4 pb-32 pt-[60px]">
+    <main className="flex min-h-screen flex-col items-center px-4 pb-[180px] pt-[60px]">
       <TopBar />
       <RoundIntroPopup />
 
