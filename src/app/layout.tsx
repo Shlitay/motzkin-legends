@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import AdSense from "@/components/AdSense";
 import Analytics from "@/components/Analytics";
-import EzoicRouteAds from "@/components/Ezoic";
 import { InstallCatcher } from "@/components/InstallPrompt";
 import { heebo, oswald } from "@/lib/fonts";
 import "./globals.css";
@@ -36,36 +35,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="he" dir="rtl" className={`${oswald.variable} ${heebo.variable}`}>
-      <head>
-        {/* Ezoic (https://docs.ezoic.com/docs/ezoicads/integration/): the
-            privacy (consent) scripts first and not delayed, then the
-            header script. Page changes are handled in components/Ezoic.tsx.
-            Plain tags, not next/script, so they keep their place first. */}
-        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-        <script data-cfasync="false" src="https://cmp.gatekeeperconsent.com/min.js" />
-        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-        <script data-cfasync="false" src="https://the.gatekeeperconsent.com/cmp.min.js" />
-        {/* React hoists <script async src> to the top of <head>, ahead of the
-            consent scripts, so these two are added from an inline script that
-            runs right after them (still async, still in <head>). */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: [
-              "window.ezstandalone = window.ezstandalone || {}; ezstandalone.cmd = ezstandalone.cmd || [];",
-              "['https://www.ezojs.com/ezoic/sa.min.js','https://ezoicanalytics.com/analytics.js'].forEach(function (u) {",
-              "  var s = document.createElement('script'); s.async = true; s.src = u; document.head.appendChild(s);",
-              "});",
-            ].join(" "),
-          }}
-        />
-      </head>
       <body>
         {children}
         <InstallCatcher />
         {/* Content pages only — see AdSense.tsx. The anchor ad itself is
             switched on in the AdSense dashboard. */}
         <AdSense />
-        <EzoicRouteAds />
       </body>
       <Analytics />
     </html>
