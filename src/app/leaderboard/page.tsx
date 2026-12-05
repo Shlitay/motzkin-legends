@@ -354,6 +354,8 @@ export default function LeaderboardPage() {
           "user_id, total_points, exact_score_count, correct_result_count, rank, previous_rank, payment_status, users(full_name, nickname, avatar)"
         )
         .eq("round_id", selectedRoundId)
+        // A player the manager rejected isn't in the round.
+        .neq("payment_status", "rejected")
         .overrideTypes<RawRoundParticipationRow[], { merge: false }>();
 
       const nameOf = (r: RawRoundParticipationRow) => r.users?.nickname ?? r.users?.full_name ?? "Unknown";

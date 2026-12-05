@@ -234,6 +234,8 @@ export default function PredictionsPage() {
         .from("round_participation")
         .select("user_id, rank, users(full_name, nickname, avatar)")
         .eq("round_id", selectedRoundId)
+        // A player the manager rejected isn't in the round.
+        .neq("payment_status", "rejected")
         .overrideTypes<RawRoundParticipationRow[], { merge: false }>();
 
       setStandingsOrder(
