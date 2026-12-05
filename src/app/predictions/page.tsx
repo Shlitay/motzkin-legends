@@ -440,7 +440,7 @@ export default function PredictionsPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center px-4 pb-32 pt-[60px]">
+    <main className="flex min-h-screen flex-col items-center px-4 pb-[180px] pt-[60px]">
       <TopBar />
       <RoundIntroPopup />
       {showPayment && selectedRound && (

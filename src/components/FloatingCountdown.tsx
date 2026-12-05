@@ -77,7 +77,7 @@ export default function FloatingCountdown() {
       aria-label={`הניחושים נסגרים ב־${date} בשעה ${time}. מעבר למשחק הבא לניחוש`}
       className={
         // ::after widens the hit area to 48px without changing the look.
-        "fixed bottom-[84px] left-4 z-40 flex h-10 items-center gap-[7px] rounded-full ps-[9px] pe-3 shadow-[0_7px_18px_rgba(11,42,23,.3)] after:absolute after:-inset-1 after:content-[''] " +
+        "fixed bottom-[134px] left-4 z-40 flex h-10 items-center gap-[7px] rounded-full ps-[9px] pe-3 shadow-[0_7px_18px_rgba(11,42,23,.3)] after:absolute after:-inset-1 after:content-[''] " +
         (urgent ? "bg-gold border-[1.5px] border-[#8A6A12]" : "border-gold [--gold-fill:#123F24] [--gold-border:1.5px]")
       }
     >

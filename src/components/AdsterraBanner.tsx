@@ -3,10 +3,9 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-// PAUSED 2026-12-05 (adult ads; waiting for Adsterra to turn them off). To
-// re-enable: render <AdsterraBanner /> in BottomNav before FloatingCountdown,
-// FloatingCountdown bottom-[84px] -> bottom-[134px], and the 4 BottomNav pages
-// pb-32 -> pb-[180px].
+// Adult ads were switched OFF by Adsterra support on 2026-12-05 (the site
+// had them on by default). Rendered from BottomNav; FloatingCountdown sits at
+// bottom-[134px] and the BottomNav pages use pb-[180px] to make room.
 //
 // Adsterra "Banner 320x50" (unit 32634808), shown as a sticky strip right
 // above the bottom nav. Loaded straight into the page the way Adsterra's
