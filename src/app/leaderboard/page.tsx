@@ -282,6 +282,9 @@ export default function LeaderboardPage() {
   const [roundRows, setRoundRows] = useState<RoundRow[]>([]);
   const [approved, setApproved] = useState<{ userId: string; name: string; avatar: string | null }[]>([]);
   const [participantCount, setParticipantCount] = useState<number | null>(null);
+  // Leader already uncatchable in a round still in progress (round_clinch()
+  // in add-round-clinch.sql); null when not decided or the SQL isn't run yet.
+  const [clinch, setClinch] = useState<{ user_id: string; name: string; matches_left: number } | null>(null);
   const [seasonRows, setSeasonRows] = useState<SeasonRow[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -394,6 +397,8 @@ export default function LeaderboardPage() {
       // round's statuses back to 'waiting'.
       const { data: count } = await supabase.rpc("round_participant_count", { p_round_id: selectedRoundId });
       setParticipantCount(count ?? 0);
+      const { data: clinchData } = await supabase.rpc("round_clinch", { p_round_id: selectedRoundId });
+      setClinch((clinchData as { user_id: string; name: string; matches_left: number } | null) ?? null);
       setLoaded(true);
     })();
   }, [supabase, selectedRoundId]);
@@ -406,6 +411,9 @@ export default function LeaderboardPage() {
   const isFinished = selectedRound?.status === "finished";
   const isLive = selectedRound?.status === "locked";
   const split = isFinished && participantCount !== null ? jackpotSplit(participantCount) : null;
+  // Only 1st is decided early: show their prize, not 2nd/3rd's.
+  const clinchedId = isLive && clinch ? clinch.user_id : null;
+  const clinchedPrize = clinchedId && participantCount !== null ? jackpotSplit(participantCount).first : 0;
 
   const [first, second, third] = roundRows;
   const rest = roundRows.slice(3);
@@ -502,7 +510,11 @@ export default function LeaderboardPage() {
               <section aria-label="שלושת המובילים" className="flex flex-col gap-3 overflow-hidden rounded-[22px] bg-pitch-800 px-3.5 pt-[18px]">
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] font-extrabold text-[#CFE0D4]">
-                    {isFinished ? `זוכי מחזור ${selectedRound.round_number}` : "מובילים כרגע"}
+                    {isFinished
+                      ? `זוכי מחזור ${selectedRound.round_number}`
+                      : clinchedId && first?.userId === clinchedId
+                        ? "יש זוכה במחזור!"
+                        : "מובילים כרגע"}
                   </span>
                   {isLive && (
                     <span className="inline-flex items-center gap-[5px] text-xs font-bold text-[#9CCAAE]">
@@ -518,9 +530,34 @@ export default function LeaderboardPage() {
                 </div>
                 <div className="flex items-end gap-2.5">
                   <PodiumSpot row={second} place={2} me={second?.userId === currentUserId} prize={split?.second ?? 0} live={isLive} onSelect={setSelectedUserId} />
-                  <PodiumSpot row={first} place={1} me={first.userId === currentUserId} prize={split?.first ?? 0} live={isLive} onSelect={setSelectedUserId} />
+                  <PodiumSpot
+                    row={first}
+                    place={1}
+                    me={first.userId === currentUserId}
+                    prize={split?.first ?? (first.userId === clinchedId ? clinchedPrize : 0)}
+                    live={isLive}
+                    onSelect={setSelectedUserId}
+                  />
                   <PodiumSpot row={third} place={3} me={third?.userId === currentUserId} prize={split?.third ?? 0} live={isLive} onSelect={setSelectedUserId} />
                 </div>
+              </section>
+            )}
+
+            {clinch && clinchedId && (
+              <section className="border-gold flex items-center gap-3 rounded-[18px] px-3.5 py-3 [--gold-fill:#FFF6DF]">
+                <svg aria-hidden="true" width="30" height="24" viewBox="0 0 24 18" className="shrink-0">
+                  <g fill="#C9A227">
+                    <path d="M3 6l4.6 3.6L12 2.5l4.4 7.1L21 6l-1.8 9H4.8z" />
+                    <circle cx="3" cy="5" r="1.6" />
+                    <circle cx="12" cy="1.8" r="1.7" />
+                    <circle cx="21" cy="5" r="1.6" />
+                  </g>
+                </svg>
+                <p className="text-[13.5px] font-bold leading-snug text-gold-ink">
+                  <span className="font-black">{clinch.name}</span> זוכה במחזור {selectedRound.round_number}!{" "}
+                  {clinch.matches_left === 1 ? "נשאר משחק אחד" : `נשארו ${clinch.matches_left} משחקים`}, ואף אחד כבר לא
+                  יכול לעקוף אותו.
+                </p>
               </section>
             )}
 
