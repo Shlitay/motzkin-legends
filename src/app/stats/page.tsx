@@ -138,6 +138,48 @@ function RankChart({ rounds }: { rounds: RoundStat[] }) {
   );
 }
 
+type Balance = { rounds: number; paid: number; won: number; won_cash: number; won_free: number; balance: number };
+
+const ils = (n: number) => `₪${Math.abs(n).toLocaleString("he-IL")}`;
+
+// Money this season: prizes (1st in cash, 2nd/3rd at the value of their free
+// rounds) minus ₪30 for every round played. my_season_balance() in
+// add-my-season-balance.sql.
+function BalanceBox({ b }: { b: Balance }) {
+  const tone = b.balance > 0 ? "text-pitch-600" : b.balance < 0 ? "text-danger" : "text-ink";
+  const sign = b.balance > 0 ? "+" : b.balance < 0 ? "−" : "";
+  return (
+    <Box title="המאזן שלי" note={`${b.rounds} מחזורים העונה`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span dir="ltr" className={"font-display text-[40px] font-bold leading-none " + tone}>
+          {sign}
+          {ils(b.balance)}
+        </span>
+        <span className={"text-sm font-extrabold " + tone}>
+          {b.balance > 0 ? "ברווח" : b.balance < 0 ? "בהפסד" : "מאוזן"}
+        </span>
+      </div>
+      <dl className="flex flex-col gap-1.5 border-t border-line pt-2.5 text-[13px]">
+        <div className="flex justify-between">
+          <dt className="text-muted">דמי השתתפות</dt>
+          <dd dir="ltr" className="font-bold">−{ils(b.paid)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-muted">זכיות במקום ראשון</dt>
+          <dd dir="ltr" className="font-bold">+{ils(b.won_cash)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-muted">מקום שני ושלישי (סיבובי חינם)</dt>
+          <dd dir="ltr" className="font-bold">+{ils(b.won_free)}</dd>
+        </div>
+      </dl>
+      <p className="text-[11.5px] leading-snug text-muted">
+        כל מחזור עולה ₪30, גם כשמשחקים על סיבוב חינם. סיבוב חינם נספר לפי שוויו.
+      </p>
+    </Box>
+  );
+}
+
 function longestStreak(rounds: RoundStat[]): { longest: number; current: number } {
   let longest = 0;
   let run = 0;
@@ -167,14 +209,20 @@ export default function MySeasonPage() {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [stats, setStats] = useState<Stats | null>(null);
+  const [balance, setBalance] = useState<Balance | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
     (async () => {
-      const { data } = await supabase.rpc("my_season_stats", { p_season_id: null });
+      const [{ data }, { data: bal }] = await Promise.all([
+        supabase.rpc("my_season_stats", { p_season_id: null }),
+        // Hidden until add-my-season-balance.sql runs (the RPC errors → null).
+        supabase.rpc("my_season_balance", { p_season_id: null }),
+      ]);
       if (!active) return;
       setStats((data as Stats) ?? null);
+      setBalance((bal as Balance) ?? null);
       setLoaded(true);
     })();
     return () => {
@@ -223,6 +271,8 @@ export default function MySeasonPage() {
               <Box title="הדרך שלי" note={`${s.matches} משחקים שהסתיימו`}>
                 <SeasonRoad exact={s.exact} towards={s.towards} />
               </Box>
+
+              {balance && balance.rounds > 0 && <BalanceBox b={balance} />}
 
               {s.matches === 0 ? (
                 <p className="py-6 text-center text-sm text-muted">
