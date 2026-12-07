@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Avatar from "@/components/Avatar";
 import BottomNav from "@/components/BottomNav";
 import LoadingScreen from "@/components/LoadingScreen";
 import SeasonRoad from "@/components/SeasonRoad";
@@ -180,6 +181,51 @@ function BalanceBox({ b }: { b: Balance }) {
   );
 }
 
+type SeasonRecord = { value: number | null; holders: { name: string; avatar: string | null; round: number }[] };
+type Records = { exact: SeasonRecord; towards: SeasonRecord; points: SeasonRecord };
+
+// Season records, league-wide: the best single round in each category.
+// season_records() in add-season-records.sql.
+function RecordsBox({ r }: { r: Records }) {
+  const rows = [
+    { label: "הכי הרבה בולים במחזור", unit: "בולים", rec: r.exact },
+    { label: "הכי הרבה בכיוון במחזור", unit: "בכיוון", rec: r.towards },
+    { label: "הכי הרבה נקודות במחזור", unit: "נקודות", rec: r.points },
+  ].filter((x) => x.rec.value !== null && x.rec.holders.length > 0);
+  if (rows.length === 0) return null;
+  return (
+    <Box title="שיאי העונה" note="כל הליגה">
+      <div className="flex flex-col divide-y divide-line">
+        {rows.map(({ label, unit, rec }) => {
+          const shown = rec.holders.slice(0, 3);
+          const more = rec.holders.length - shown.length;
+          return (
+            <div key={label} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+              <div className="flex w-14 shrink-0 flex-col items-center">
+                <span className="font-display text-[28px] font-bold leading-none text-pitch-600">{rec.value}</span>
+                <span className="text-[10.5px] font-bold text-muted">{unit}</span>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-xs font-extrabold text-muted">{label}</span>
+                {shown.map((h) => (
+                  <span key={h.name + h.round} className="flex items-center gap-1.5 text-sm font-extrabold">
+                    <span className="border-gold flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full [--gold-fill:#F1F1EC]">
+                      <Avatar avatar={h.avatar} size={20} />
+                    </span>
+                    <span className="truncate">{h.name}</span>
+                    <span className="shrink-0 text-[11.5px] font-bold text-muted">מחזור {h.round}</span>
+                  </span>
+                ))}
+                {more > 0 && <span className="text-[11.5px] font-bold text-muted">ועוד {more}</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Box>
+  );
+}
+
 function longestStreak(rounds: RoundStat[]): { longest: number; current: number } {
   let longest = 0;
   let run = 0;
@@ -210,19 +256,23 @@ export default function MySeasonPage() {
   const [supabase] = useState(() => createClient());
   const [stats, setStats] = useState<Stats | null>(null);
   const [balance, setBalance] = useState<Balance | null>(null);
+  const [records, setRecords] = useState<Records | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
     (async () => {
-      const [{ data }, { data: bal }] = await Promise.all([
+      const [{ data }, { data: bal }, { data: rec }] = await Promise.all([
         supabase.rpc("my_season_stats", { p_season_id: null }),
         // Hidden until add-my-season-balance.sql runs (the RPC errors → null).
         supabase.rpc("my_season_balance", { p_season_id: null }),
+        // Hidden until add-season-records.sql runs.
+        supabase.rpc("season_records", { p_season_id: null }),
       ]);
       if (!active) return;
       setStats((data as Stats) ?? null);
       setBalance((bal as Balance) ?? null);
+      setRecords((rec as Records) ?? null);
       setLoaded(true);
     })();
     return () => {
@@ -406,7 +456,9 @@ export default function MySeasonPage() {
                 </>
               )}
 
-              <p className="text-center text-[11.5px] text-muted">🔒 רק אתה רואה את הנתונים האלה</p>
+              {records && <RecordsBox r={records} />}
+
+              <p className="text-center text-[11.5px] text-muted">🔒 הנתונים האישיים שלך גלויים רק לך</p>
             </>
           )}
         </div>
