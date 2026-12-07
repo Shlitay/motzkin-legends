@@ -15,6 +15,10 @@
 --   to the tiebreakers, so it doesn't count). Returns
 --   {user_id, name, secured, best_rival_case, matches_left}, or null.
 -- v2 2026-12-07 (v1 only compared with each rival's own maximum).
+-- v3 2026-12-07: a rival who can at best TIE on points is no threat when the
+--   leader already has more bullseyes than that rival could still reach
+--   (bullseyes are the 1st tiebreaker). Later tiebreakers aren't modelled:
+--   a tie on bullseyes too stays undecided.
 -- Safe to re-run.
 
 begin;
@@ -47,11 +51,16 @@ as $$
         select sum(coalesce(p.points_earned, 0))
         from predictions p join matches m on m.id = p.match_id
         where p.user_id = pl.user_id and m.round_id = p_round_id and m.is_final
-      ), 0) as pts
+      ), 0) as pts,
+      (select count(*)
+        from predictions p join matches m on m.id = p.match_id
+        where p.user_id = pl.user_id and m.round_id = p_round_id and m.is_final
+          and p.pred_home_score = m.home_score and p.pred_away_score = m.away_score
+      ) as ex
     from players pl
   ),
   leader as (
-    select s.user_id, s.pts from secured s order by s.pts desc limit 1
+    select s.user_id, s.pts, s.ex from secured s order by s.pts desc, s.ex desc limit 1
   ),
   grid as (
     select h, a from generate_series(0, 9) h cross join generate_series(0, 9) a
@@ -75,17 +84,28 @@ as $$
     group by s.user_id, om.id
   ),
   rivals as (
-    select s.user_id, s.pts + coalesce(sum(g.gap), 0) as best_case
+    select s.user_id, s.pts + coalesce(sum(g.gap), 0) as best_case,
+      -- the most bullseyes the rival can end with: every open match exact
+      s.ex + (select count(*) from predictions p join open_matches om on om.id = p.match_id
+              where p.user_id = s.user_id) as max_ex
     from secured s
     cross join leader l
     left join gaps g on g.user_id = s.user_id
     where s.user_id <> l.user_id
-    group by s.user_id, s.pts
+    group by s.user_id, s.pts, s.ex
+  ),
+  -- A rival who can at best TIE on points still can't win if the leader
+  -- already has more bullseyes than the rival could possibly reach (the 1st
+  -- tiebreaker). A tie on bullseyes too goes to later tiebreakers: not decided.
+  threats as (
+    select r.* from rivals r cross join leader l
+    where r.best_case > l.pts
+       or (r.best_case = l.pts and r.max_ex >= l.ex)
   )
   select case
     when (select count(*) from open_matches) = 0 then null
     when (select count(*) from rivals) = 0 then null
-    when l.pts > (select max(best_case) from rivals)
+    when not exists (select 1 from threats)
       then jsonb_build_object(
         'user_id', l.user_id,
         'name', (select coalesce(u.nickname, u.full_name) from users u where u.id = l.user_id),
@@ -111,6 +131,7 @@ where r.season_id = current_season_id() and r.status = 'locked';
 -- (points from final matches only).
 select coalesce(u.nickname, u.full_name) as player,
   sum(coalesce(p.points_earned, 0)) filter (where m.is_final) as final_points,
+  count(*) filter (where m.is_final and p.pred_home_score = m.home_score and p.pred_away_score = m.away_score) as final_bullseyes,
   count(*) filter (where not m.is_final) as predictions_left
 from rounds r
 join round_participation rp on rp.round_id = r.id and rp.payment_status <> 'rejected'
