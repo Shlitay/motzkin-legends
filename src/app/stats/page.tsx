@@ -296,7 +296,7 @@ export default function MySeasonPage() {
   const euPct = s ? pct(s.europe.scored, s.europe.n) : 0;
 
   return (
-    <main className="flex min-h-screen flex-col items-center px-4 pb-[180px] pt-[60px]">
+    <main className="flex min-h-screen flex-col items-center px-4 pb-32 pt-[60px]">
       <TopBar />
 
       {!loaded ? (

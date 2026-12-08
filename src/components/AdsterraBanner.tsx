@@ -3,9 +3,14 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+// PAUSED 2026-12-08 (after season 2 round 4): NOT rendered anywhere. CPM was
+// $0 over 1,145 impressions on 5-7.12, so it can't fund API-Football Pro.
+// To bring it back: render <AdsterraBanner /> in BottomNav before
+// <FloatingCountdown />, move FloatingCountdown to bottom-[134px] and the
+// BottomNav pages (leaderboard/predictions/rules/stats) to pb-[180px].
+//
 // Adult ads were switched OFF by Adsterra support on 2026-12-05 (the site
-// had them on by default). Rendered from BottomNav; FloatingCountdown sits at
-// bottom-[134px] and the BottomNav pages use pb-[180px] to make room.
+// had them on by default).
 //
 // Adsterra "Banner 320x50" (unit 32634808), shown as a sticky strip right
 // above the bottom nav. Loaded straight into the page the way Adsterra's

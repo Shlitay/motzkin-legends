@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import AdsterraBanner from "@/components/AdsterraBanner";
 import Avatar from "@/components/Avatar";
 import FloatingCountdown from "@/components/FloatingCountdown";
 import MilestonePopup from "@/components/MilestonePopup";
@@ -128,7 +127,6 @@ export default function BottomNav() {
         </ul>
       </nav>
 
-      <AdsterraBanner />
       <FloatingCountdown />
 
       <MilestonePopup />
