@@ -104,6 +104,7 @@ export const TEAM_LOGOS: Record<string, string> = {
   "פריז FC": "/team-logos/paris-fc.png",
   "מילאן": "/team-logos/ac-milan.png",
   "ורדר ברמן": "/team-logos/werder-bremen.png",
+  "סלטה ויגו": "/team-logos/celta-vigo.png",
   // National teams (season 2, round 1 — 14–16.11.2026). Crests from football-logos.cc, 256x256.
   "קוסובו": "/team-logos/nt-kosovo.png",
   "ישראל": "/team-logos/nt-israel.png",
