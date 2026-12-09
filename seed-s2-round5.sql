@@ -3,12 +3,16 @@
 --                       Maccabi Haifa, Kiryat Shmona-Maccabi Petah Tikva,
 --                       PSG-Paris FC, Maccabi Tel Aviv-Hapoel Jerusalem,
 --                       Man City-Chelsea.
+--   Sunday 13.12 (3): Werder Bremen-Leverkusen, Lyon-Marseille,
+--                     Napoli-AC Milan.
 -- Source: user-provided screenshots, 2026-12-09. Left team is home (LTR).
 -- Times IST (UTC+2) -> UTC -2h. Deadline = first kickoff, re-synced at the
 -- end so a re-run after an earlier match is added moves it too.
 -- predictions_open_at left unset (open now), per migration 34. Odds are not
 -- seeded: score_feed_odds_tick() fetches them after the matches.
--- One new team: Paris FC (Ligue 1, API ID 114, crest in public/team-logos/).
+-- Three new teams (crests in public/team-logos/, from media.api-sports.io):
+-- Paris FC (Ligue 1, API ID 114), AC Milan (Serie A, 489, "מילאן") and
+-- Werder Bremen (Bundesliga, 162).
 -- Every other team already exists with a crest. Hapoel Jerusalem gets a
 -- by-name team_api_ids row (no row found in the repo's SQL; skipped if one
 -- exists), like Hapoel Tel Aviv.
@@ -19,18 +23,22 @@
 
 begin;
 
-insert into teams (name) values ('פריז FC')
+insert into teams (name) values ('פריז FC'), ('מילאן'), ('ורדר ברמן')
 on conflict (name) do nothing;
 
 insert into team_leagues (team_id, league_id)
-select t.id, l.id from teams t join leagues l on l.name = 'Ligue 1'
-where t.name = 'פריז FC'
+select t.id, l.id
+from (values ('פריז FC', 'Ligue 1'), ('מילאן', 'Serie A'), ('ורדר ברמן', 'Bundesliga')) as x(team, league)
+join teams t on t.name = x.team
+join leagues l on l.name = x.league
 on conflict do nothing;
 
 -- No conflict target: skips a team that already has a row or an ID that's
 -- already mapped.
 insert into team_api_ids (team_name, api_team_id, api_name) values
   ('פריז FC',       114,  'Paris FC'),
+  ('מילאן',         489,  'AC Milan'),
+  ('ורדר ברמן',     162,  'Werder Bremen'),
   ('הפועל ירושלים', null, 'Hapoel Jerusalem')
 on conflict do nothing;
 
@@ -51,7 +59,11 @@ cross join (values
   ('הפועל קריית שמונה', 'מכבי פתח תקווה',   '2026-12-12T16:00:00Z'::timestamptz),
   ('פריז סן ז׳רמן',     'פריז FC',          '2026-12-12T16:15:00Z'::timestamptz),
   ('מכבי תל אביב',      'הפועל ירושלים',    '2026-12-12T17:00:00Z'::timestamptz),
-  ('מנצ׳סטר סיטי',      'צ׳לסי',            '2026-12-12T17:30:00Z'::timestamptz)
+  ('מנצ׳סטר סיטי',      'צ׳לסי',            '2026-12-12T17:30:00Z'::timestamptz),
+  -- Sunday 13.12
+  ('ורדר ברמן',         'באייר לברקוזן',    '2026-12-13T18:30:00Z'::timestamptz),
+  ('ליון',              'מארסיי',           '2026-12-13T19:45:00Z'::timestamptz),
+  ('נאפולי',            'מילאן',            '2026-12-13T19:45:00Z'::timestamptz)
 ) as f(home_team, away_team, kickoff_at)
 where r.round_number = 5
   and not exists (

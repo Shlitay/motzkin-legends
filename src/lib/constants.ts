@@ -100,8 +100,10 @@ export const TEAM_LOGOS: Record<string, string> = {
   "האל סיטי": "/team-logos/hull-city.png",
   // Season 2 round 4, 2026-12-01.
   "אתלטיק בילבאו": "/team-logos/athletic-bilbao.png",
-  // Season 2 round 5, 2026-12-09 (crest from media.api-sports.io, 150x150).
+  // Season 2 round 5, 2026-12-09 (crests from media.api-sports.io, 150x150).
   "פריז FC": "/team-logos/paris-fc.png",
+  "מילאן": "/team-logos/ac-milan.png",
+  "ורדר ברמן": "/team-logos/werder-bremen.png",
   // National teams (season 2, round 1 — 14–16.11.2026). Crests from football-logos.cc, 256x256.
   "קוסובו": "/team-logos/nt-kosovo.png",
   "ישראל": "/team-logos/nt-israel.png",
