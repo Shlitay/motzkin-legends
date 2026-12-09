@@ -5,16 +5,19 @@
 --                       Man City-Chelsea.
 --   Sunday 13.12 (3): Werder Bremen-Leverkusen, Lyon-Marseille,
 --                     Napoli-AC Milan.
---   Monday 14.12 (3): Hapoel Haifa-Hapoel Beer Sheva, Beitar-Hapoel Tel Aviv,
---                     Espanyol-Celta Vigo.
+--   Monday 14.12 (2): Hapoel Haifa-Hapoel Beer Sheva, Beitar-Hapoel Tel Aviv.
+-- 11 matches. Espanyol-Celta Vigo was added and then dropped by the owner
+-- the same day: the delete below removes it if an earlier version of this
+-- file already inserted it (its predictions first, since predictions don't
+-- cascade). Celta's crest stays in the app for a later round.
 -- Source: user-provided screenshots, 2026-12-09. Left team is home (LTR).
 -- Times IST (UTC+2) -> UTC -2h. Deadline = first kickoff, re-synced at the
 -- end so a re-run after an earlier match is added moves it too.
 -- predictions_open_at left unset (open now), per migration 34. Odds are not
 -- seeded: score_feed_odds_tick() fetches them after the matches.
--- Four new teams (crests in public/team-logos/, from media.api-sports.io):
--- Paris FC (Ligue 1, API ID 114), AC Milan (Serie A, 489, "מילאן"),
--- Werder Bremen (Bundesliga, 162) and Celta Vigo (La Liga, 538).
+-- Three new teams (crests in public/team-logos/, from media.api-sports.io):
+-- Paris FC (Ligue 1, API ID 114), AC Milan (Serie A, 489, "מילאן") and
+-- Werder Bremen (Bundesliga, 162).
 -- Every other team already exists with a crest. Hapoel Jerusalem gets a
 -- by-name team_api_ids row (no row found in the repo's SQL; skipped if one
 -- exists), like Hapoel Tel Aviv.
@@ -25,12 +28,12 @@
 
 begin;
 
-insert into teams (name) values ('פריז FC'), ('מילאן'), ('ורדר ברמן'), ('סלטה ויגו')
+insert into teams (name) values ('פריז FC'), ('מילאן'), ('ורדר ברמן')
 on conflict (name) do nothing;
 
 insert into team_leagues (team_id, league_id)
 select t.id, l.id
-from (values ('פריז FC', 'Ligue 1'), ('מילאן', 'Serie A'), ('ורדר ברמן', 'Bundesliga'), ('סלטה ויגו', 'La Liga')) as x(team, league)
+from (values ('פריז FC', 'Ligue 1'), ('מילאן', 'Serie A'), ('ורדר ברמן', 'Bundesliga')) as x(team, league)
 join teams t on t.name = x.team
 join leagues l on l.name = x.league
 on conflict do nothing;
@@ -41,7 +44,6 @@ insert into team_api_ids (team_name, api_team_id, api_name) values
   ('פריז FC',       114,  'Paris FC'),
   ('מילאן',         489,  'AC Milan'),
   ('ורדר ברמן',     162,  'Werder Bremen'),
-  ('סלטה ויגו',     538,  'Celta Vigo'),
   ('הפועל ירושלים', null, 'Hapoel Jerusalem')
 on conflict do nothing;
 
@@ -69,8 +71,7 @@ cross join (values
   ('נאפולי',            'מילאן',            '2026-12-13T19:45:00Z'::timestamptz),
   -- Monday 14.12
   ('הפועל חיפה',        'הפועל באר שבע',    '2026-12-14T18:00:00Z'::timestamptz),
-  ('בית"ר ירושלים',     'הפועל תל אביב',    '2026-12-14T18:30:00Z'::timestamptz),
-  ('אספניול',           'סלטה ויגו',        '2026-12-14T20:00:00Z'::timestamptz)
+  ('בית"ר ירושלים',     'הפועל תל אביב',    '2026-12-14T18:30:00Z'::timestamptz)
 ) as f(home_team, away_team, kickoff_at)
 where r.round_number = 5
   and not exists (
@@ -79,6 +80,19 @@ where r.round_number = 5
       and m.home_team = f.home_team
       and m.away_team = f.away_team
   );
+
+-- Dropped fixture (see the header).
+delete from predictions p
+using matches m, rounds r, seasons s
+where p.match_id = m.id and m.round_id = r.id and r.season_id = s.id
+  and s.name = 'עונה 2' and r.round_number = 5
+  and m.home_team = 'אספניול' and m.away_team = 'סלטה ויגו';
+
+delete from matches m
+using rounds r, seasons s
+where m.round_id = r.id and r.season_id = s.id
+  and s.name = 'עונה 2' and r.round_number = 5
+  and m.home_team = 'אספניול' and m.away_team = 'סלטה ויגו';
 
 -- deadline = first kickoff
 update rounds r
