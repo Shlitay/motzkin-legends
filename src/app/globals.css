@@ -212,3 +212,9 @@ button:not(:disabled) {
     animation: none;
   }
 }
+
+/* /predictions update mode pins the save button above the bottom nav, where
+   the floating countdown pill sits: hide the pill while it's pinned. */
+body[data-sticky-save] .countdown-pill {
+  display: none;
+}

@@ -76,6 +76,9 @@ export default function PredictionsPage() {
   // loaded, or saved during this visit — a save then counts as an update
   // for the update-predictions-click GA event.
   const [hadPredictionsAtLoad, setHadPredictionsAtLoad] = useState(false);
+  // Set when the player edits a score; cleared by a save. In update mode
+  // (predictions already sent) it pins the save button above the bottom nav.
+  const [touched, setTouched] = useState(false);
   const [hasSavedThisVisit, setHasSavedThisVisit] = useState(false);
 
   // Drives the not-started -> live transition while the page is open.
@@ -309,6 +312,7 @@ export default function PredictionsPage() {
   function setScore(matchId: string, side: "home" | "away", value: string) {
     if (value !== "" && !/^\d$/.test(value)) return;
     setJustSaved(false);
+    setTouched(true);
     setEntries((prev) => ({ ...prev, [matchId]: { ...prev[matchId], [side]: value } }));
   }
 
@@ -373,6 +377,7 @@ export default function PredictionsPage() {
       sendGAEvent("event", "update-predictions-click");
     }
     setHasSavedThisVisit(true);
+    setTouched(false);
     setSaving(false);
     setJustSaved(true);
     if (!firstSave) return;
@@ -416,6 +421,20 @@ export default function PredictionsPage() {
     void settleParticipation(userId, selectedRoundId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, selectedRoundId, selectedRoundStatus]);
+
+  // Update mode (owner's request, 2026-12-14): once predictions were sent
+  // and the player starts changing a score, the save button sticks above
+  // the bottom nav so they don't scroll to the end to find it. While it
+  // sticks, body[data-sticky-save] hides the floating countdown pill (same
+  // spot, see globals.css).
+  const stickySave = touched && (hadPredictionsAtLoad || hasSavedThisVisit) && editableMatches.length > 0;
+  useEffect(() => {
+    if (!stickySave) return;
+    document.body.dataset.stickySave = "1";
+    return () => {
+      delete document.body.dataset.stickySave;
+    };
+  }, [stickySave]);
 
   function closePayment() {
     setShowPayment(false);
@@ -552,7 +571,12 @@ export default function PredictionsPage() {
         </div>
 
         {editableMatches.length > 0 && (
-          <div className="flex flex-col items-stretch gap-1.5 pt-3">
+          <div
+            className={
+              "flex flex-col items-stretch gap-1.5 pt-3 " +
+              (stickySave ? "sticky bottom-[68px] z-30 -mx-4 bg-chalk/95 px-4 pb-3 backdrop-blur-sm" : "")
+            }
+          >
             <button
               disabled={!allFilled || dirtyMatches.length === 0 || saving}
               onClick={sendPrediction}
