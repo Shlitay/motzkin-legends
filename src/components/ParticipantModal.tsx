@@ -183,10 +183,24 @@ export default function ParticipantModal({
         aria-modal="true"
         aria-label={season ? `הפרטים של ${season.display_name}` : "פרטי משתתף"}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92vh] w-full max-w-md flex-col gap-3.5 overflow-y-auto rounded-t-[26px] bg-chalk px-4 pb-5 pt-2.5 shadow-[0_-10px_30px_rgba(0,0,0,.25)]"
+        // 100dvh (not vh): on phones vh includes the area behind the browser
+        // bars, so the sheet's top (and the close button) ended up off
+        // screen (owner's report, 2026-12-14). The handle row with the close
+        // button is sticky, so it stays reachable however far it scrolls.
+        className="flex max-h-[calc(100dvh-env(safe-area-inset-top)-12px)] w-full max-w-md flex-col gap-3.5 overflow-y-auto overscroll-contain rounded-t-[26px] bg-chalk px-4 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(0,0,0,.25)]"
       >
-        <div className="flex justify-center">
+        <div className="sticky top-0 z-10 -mx-4 flex h-12 shrink-0 justify-center bg-chalk px-4 pt-2.5">
           <span className="h-[5px] w-10 rounded-full bg-miss" />
+          <button
+            type="button"
+            aria-label="סגירה"
+            onClick={onClose}
+            className="absolute left-4 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#ECECE6]"
+          >
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17231C" strokeWidth="2.6" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
 
         {loading ? (
@@ -196,7 +210,7 @@ export default function ParticipantModal({
         ) : (
           <>
             {/* identity */}
-            <div className="relative flex items-center gap-3.5">
+            <div className="-mt-6 flex items-center gap-3.5 pe-12">
               <span className="border-gold flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full [--gold-border:3px]">
                 <Avatar avatar={season.avatar} size={66} />
               </span>
@@ -207,16 +221,6 @@ export default function ParticipantModal({
                   {season.season_hits} בולים
                 </span>
               </div>
-              <button
-                type="button"
-                aria-label="סגירה"
-                onClick={onClose}
-                className="absolute -top-1 left-0 flex h-10 w-10 items-center justify-center rounded-full bg-[#ECECE6]"
-              >
-                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17231C" strokeWidth="2.6" strokeLinecap="round">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
             </div>
 
             {/* round stats */}
