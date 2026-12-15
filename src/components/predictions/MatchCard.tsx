@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { sendGAEvent } from "@next/third-parties/google";
+import { createClient } from "@/lib/supabase/client";
 import { TEAM_LOGOS, shortTeamName } from "@/lib/constants";
 import { formatIsraelTime } from "@/lib/israelTime";
 import type { MatchStatus } from "@/lib/matchStatus";
@@ -281,6 +283,30 @@ export default function MatchCard({
 }) {
   const [showAll, setShowAll] = useState(false);
 
+  // 💡 tips (add-match-tips.sql): loaded on the first tap, then each tap
+  // shows a random tip, never the same one twice in a row. -1 = none yet.
+  const [tips, setTips] = useState<string[] | null>(null);
+  const [tipIdx, setTipIdx] = useState<number | null>(null);
+  const [tipLoading, setTipLoading] = useState(false);
+  async function nextTip() {
+    let list = tips;
+    if (!list) {
+      setTipLoading(true);
+      const { data } = await createClient().rpc("match_tips", { p_match_id: matchId });
+      list = ((data as { text: string }[] | null) ?? []).map((t) => t.text);
+      setTips(list);
+      setTipLoading(false);
+    }
+    sendGAEvent("event", "match-tip-click");
+    if (list.length === 0) return setTipIdx(-1);
+    const n = list.length;
+    const i =
+      tipIdx === null || tipIdx < 0 || n === 1
+        ? Math.floor(Math.random() * n)
+        : (tipIdx + 1 + Math.floor(Math.random() * (n - 1))) % n;
+    setTipIdx(i);
+  }
+
   const started = status !== "not-started";
   const final = status === "ended";
   const hasScore = started && homeScore !== null && awayScore !== null;
@@ -423,10 +449,43 @@ export default function MatchCard({
             </span>
           )}
         </span>
-        <span className="text-xs font-medium text-muted">
-          {status === "live" ? "תוצאה חיה" : final ? "תוצאה סופית" : formatIsraelTime(kickoffAt)}
+        <span className="flex items-center gap-2">
+          {!started && (
+            <button
+              type="button"
+              onClick={nextTip}
+              disabled={tipLoading}
+              aria-expanded={tipIdx !== null}
+              className="bg-gold-light inline-flex items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-extrabold text-[#5C4400] disabled:opacity-60"
+            >
+              <span aria-hidden="true">💡</span>
+              {tipLoading ? "..." : tipIdx === null ? "טיפ" : "עוד טיפ"}
+            </button>
+          )}
+          <span className="text-xs font-medium text-muted">
+            {status === "live" ? "תוצאה חיה" : final ? "תוצאה סופית" : formatIsraelTime(kickoffAt)}
+          </span>
         </span>
       </div>
+
+      {!started && tipIdx !== null && (
+        <div className="mx-3.5 mt-2.5 flex items-start gap-2 rounded-xl border border-[#EAD9A6] bg-cream px-3 py-2">
+          <span aria-hidden="true" className="text-sm leading-5">💡</span>
+          <p className="flex-1 text-[13px] font-semibold leading-5 text-[#6E5200]">
+            {tipIdx >= 0 && tips ? tips[tipIdx] : "אין עדיין מספיק נתונים על המשחק הזה. תסמכו על האינסטינקט 🤷"}
+          </p>
+          <button
+            type="button"
+            aria-label="סגירת הטיפ"
+            onClick={() => setTipIdx(null)}
+            className="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#6E5200] hover:bg-[#F3E6BF]"
+          >
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+      )}
 
       {/* teams */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-3.5">
