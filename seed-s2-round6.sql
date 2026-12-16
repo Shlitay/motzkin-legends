@@ -2,10 +2,11 @@
 --   Saturday 19.12 (5): Hapoel Tel Aviv-Hapoel Haifa, Ironi Tiberias-
 --                       Kiryat Shmona, Maccabi Petah Tikva-Bnei Sakhnin,
 --                       Maccabi Netanya-Beitar Jerusalem, Roma-Juventus.
---   Sunday 20.12 (4): Freiburg-Stuttgart, Celta Vigo-Atletico Madrid,
---                     Arsenal-Man Utd, Hapoel Beer Sheva-Hapoel Ramat Gan.
+--   Sunday 20.12 (5): Freiburg-Stuttgart, Celta Vigo-Atletico Madrid,
+--                     Go Ahead Eagles-Ajax, Arsenal-Man Utd, Hapoel Beer
+--                     Sheva-Hapoel Ramat Gan.
 --   Monday 21.12 (2): Maccabi Haifa-Maccabi Tel Aviv, Athletic Bilbao-Betis.
--- 11 matches. Two fixtures were swapped out by the owner the same day:
+-- 12 matches. Two fixtures were swapped out by the owner the same day:
 -- Liverpool-Tottenham (for Roma-Juventus) and Atalanta-Napoli (for
 -- Celta-Atletico). The deletes below remove them if an earlier version of
 -- this file already inserted them (their predictions first, since
@@ -15,9 +16,10 @@
 -- end so a re-run after an earlier match is added moves it too.
 -- predictions_open_at left unset (open now), per migration 34. Odds are not
 -- seeded: score_feed_odds_tick() fetches them after the matches.
--- Two new teams (crests in public/team-logos/): Freiburg (Bundesliga, API ID
--- 160) and Celta Vigo (La Liga, 538). Roma (497) and Stuttgart (172) get their missing
--- team_api_ids rows so the score feed and head-to-head tips can find them.
+-- Three new teams (crests in public/team-logos/): Freiburg (Bundesliga, API
+-- ID 160), Celta Vigo (La Liga, 538) and Go Ahead Eagles (Eredivisie, 410).
+-- Roma (497) and Stuttgart (172) get their missing team_api_ids rows so the
+-- score feed and head-to-head tips can find them.
 --
 -- Safe to re-run: a match is inserted only if that exact fixture isn't in
 -- round 6 yet, so re-running an updated version (more days) only adds
@@ -25,12 +27,12 @@
 
 begin;
 
-insert into teams (name) values ('פרייבורג'), ('סלטה ויגו')
+insert into teams (name) values ('פרייבורג'), ('סלטה ויגו'), ('גו אהד איגלס')
 on conflict (name) do nothing;
 
 insert into team_leagues (team_id, league_id)
 select t.id, l.id
-from (values ('פרייבורג', 'Bundesliga'), ('סלטה ויגו', 'La Liga')) as x(team, league)
+from (values ('פרייבורג', 'Bundesliga'), ('סלטה ויגו', 'La Liga'), ('גו אהד איגלס', 'Eredivisie')) as x(team, league)
 join teams t on t.name = x.team
 join leagues l on l.name = x.league
 on conflict do nothing;
@@ -41,7 +43,8 @@ insert into team_api_ids (team_name, api_team_id, api_name) values
   ('רומא',     497, 'AS Roma'),
   ('שטוטגרט',  172, 'VfB Stuttgart'),
   ('פרייבורג', 160, 'SC Freiburg'),
-  ('סלטה ויגו', 538, 'Celta Vigo')
+  ('סלטה ויגו', 538, 'Celta Vigo'),
+  ('גו אהד איגלס', 410, 'GO Ahead Eagles')
 on conflict do nothing;
 
 insert into rounds (season_id, round_number, deadline_at, status)
@@ -64,6 +67,7 @@ cross join (values
   -- Sunday 20.12
   ('פרייבורג',        'שטוטגרט',           '2026-12-20T14:30:00Z'::timestamptz),
   ('סלטה ויגו',       'אתלטיקו מדריד',     '2026-12-20T15:15:00Z'::timestamptz),
+  ('גו אהד איגלס',    'אייאקס',            '2026-12-20T15:45:00Z'::timestamptz),
   ('ארסנל',           'מנצ׳סטר יונייטד',   '2026-12-20T16:30:00Z'::timestamptz),
   ('הפועל באר שבע',   'הפועל רמת גן',      '2026-12-20T18:15:00Z'::timestamptz),
   -- Monday 21.12

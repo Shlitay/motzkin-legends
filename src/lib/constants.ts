@@ -105,8 +105,9 @@ export const TEAM_LOGOS: Record<string, string> = {
   "מילאן": "/team-logos/ac-milan.png",
   "ורדר ברמן": "/team-logos/werder-bremen.png",
   "סלטה ויגו": "/team-logos/celta-vigo.png",
-  // Season 2 round 6, 2026-12-16 (crest from media.api-sports.io, 150x150).
+  // Season 2 round 6, 2026-12-16 (crests from media.api-sports.io, 150x150).
   "פרייבורג": "/team-logos/freiburg.png",
+  "גו אהד איגלס": "/team-logos/go-ahead-eagles.png",
   // National teams (season 2, round 1 — 14–16.11.2026). Crests from football-logos.cc, 256x256.
   "קוסובו": "/team-logos/nt-kosovo.png",
   "ישראל": "/team-logos/nt-israel.png",
@@ -155,6 +156,7 @@ export const TEAM_SHORT_NAMES: Record<string, string> = {
   "באייר לברקוזן": "לברקוזן",
   "בורוסיה מנשנגלדבאך": "גלדבאך",
   "אתלטיק בילבאו": "בילבאו",
+  "גו אהד איגלס": "גו אהד",
   "שחטאר דונייצק": "שחטאר",
   "פריז סן ז׳רמן": "PSG",
   "בוקה ג׳וניורס": "בוקה",
