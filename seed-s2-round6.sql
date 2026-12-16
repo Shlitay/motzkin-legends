@@ -2,10 +2,10 @@
 --   Saturday 19.12 (5): Hapoel Tel Aviv-Hapoel Haifa, Ironi Tiberias-
 --                       Kiryat Shmona, Maccabi Petah Tikva-Bnei Sakhnin,
 --                       Maccabi Netanya-Beitar Jerusalem, Roma-Juventus.
---   Sunday 20.12 (3): Arsenal-Man Utd, Hapoel Beer Sheva-Hapoel Ramat Gan,
---                     Atalanta-Napoli.
+--   Sunday 20.12 (4): Freiburg-Stuttgart, Arsenal-Man Utd, Hapoel Beer Sheva-
+--                     Hapoel Ramat Gan, Atalanta-Napoli.
 --   Monday 21.12 (2): Maccabi Haifa-Maccabi Tel Aviv, Athletic Bilbao-Betis.
--- 10 matches. Liverpool-Tottenham was added and then swapped for
+-- 11 matches. Liverpool-Tottenham was added and then swapped for
 -- Roma-Juventus by the owner the same day: the delete below removes it if an
 -- earlier version of this file already inserted it (its predictions first,
 -- since predictions don't cascade).
@@ -14,8 +14,9 @@
 -- end so a re-run after an earlier match is added moves it too.
 -- predictions_open_at left unset (open now), per migration 34. Odds are not
 -- seeded: score_feed_odds_tick() fetches them after the matches.
--- No new teams: all exist with a crest. Roma gets its missing team_api_ids
--- row (API ID 497) so the score feed and head-to-head tips can find it.
+-- One new team: Freiburg (Bundesliga, API ID 160, crest in
+-- public/team-logos/). Roma (497) and Stuttgart (172) get their missing
+-- team_api_ids rows so the score feed and head-to-head tips can find them.
 --
 -- Safe to re-run: a match is inserted only if that exact fixture isn't in
 -- round 6 yet, so re-running an updated version (more days) only adds
@@ -23,10 +24,20 @@
 
 begin;
 
+insert into teams (name) values ('פרייבורג')
+on conflict (name) do nothing;
+
+insert into team_leagues (team_id, league_id)
+select t.id, l.id from teams t join leagues l on l.name = 'Bundesliga'
+where t.name = 'פרייבורג'
+on conflict do nothing;
+
 -- No conflict target: skips a team that already has a row or an ID that's
 -- already mapped.
 insert into team_api_ids (team_name, api_team_id, api_name) values
-  ('רומא', 497, 'AS Roma')
+  ('רומא',     497, 'AS Roma'),
+  ('שטוטגרט',  172, 'VfB Stuttgart'),
+  ('פרייבורג', 160, 'SC Freiburg')
 on conflict do nothing;
 
 insert into rounds (season_id, round_number, deadline_at, status)
@@ -47,6 +58,7 @@ cross join (values
   ('מכבי נתניה',      'בית"ר ירושלים',     '2026-12-19T17:30:00Z'::timestamptz),
   ('רומא',            'יובנטוס',           '2026-12-19T19:45:00Z'::timestamptz),
   -- Sunday 20.12
+  ('פרייבורג',        'שטוטגרט',           '2026-12-20T14:30:00Z'::timestamptz),
   ('ארסנל',           'מנצ׳סטר יונייטד',   '2026-12-20T16:30:00Z'::timestamptz),
   ('הפועל באר שבע',   'הפועל רמת גן',      '2026-12-20T18:15:00Z'::timestamptz),
   ('אטלנטה',          'נאפולי',            '2026-12-20T19:45:00Z'::timestamptz),
