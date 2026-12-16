@@ -1,23 +1,33 @@
 -- Season 2, round 6 (added 2026-12-16).
 --   Saturday 19.12 (5): Hapoel Tel Aviv-Hapoel Haifa, Ironi Tiberias-
 --                       Kiryat Shmona, Maccabi Petah Tikva-Bnei Sakhnin,
---                       Maccabi Netanya-Beitar Jerusalem, Liverpool-Tottenham.
+--                       Maccabi Netanya-Beitar Jerusalem, Roma-Juventus.
 --   Sunday 20.12 (3): Arsenal-Man Utd, Hapoel Beer Sheva-Hapoel Ramat Gan,
 --                     Atalanta-Napoli.
 --   Monday 21.12 (2): Maccabi Haifa-Maccabi Tel Aviv, Athletic Bilbao-Betis.
--- 10 matches.
+-- 10 matches. Liverpool-Tottenham was added and then swapped for
+-- Roma-Juventus by the owner the same day: the delete below removes it if an
+-- earlier version of this file already inserted it (its predictions first,
+-- since predictions don't cascade).
 -- Source: user-provided screenshots, 2026-12-16. Left team is home (LTR).
 -- Times IST (UTC+2) -> UTC -2h. Deadline = first kickoff, re-synced at the
 -- end so a re-run after an earlier match is added moves it too.
 -- predictions_open_at left unset (open now), per migration 34. Odds are not
 -- seeded: score_feed_odds_tick() fetches them after the matches.
--- No new teams: all exist with a crest and a team_api_ids row.
+-- No new teams: all exist with a crest. Roma gets its missing team_api_ids
+-- row (API ID 497) so the score feed and head-to-head tips can find it.
 --
 -- Safe to re-run: a match is inserted only if that exact fixture isn't in
 -- round 6 yet, so re-running an updated version (more days) only adds
 -- what's new.
 
 begin;
+
+-- No conflict target: skips a team that already has a row or an ID that's
+-- already mapped.
+insert into team_api_ids (team_name, api_team_id, api_name) values
+  ('רומא', 497, 'AS Roma')
+on conflict do nothing;
 
 insert into rounds (season_id, round_number, deadline_at, status)
 select s.id, 6, '2026-12-19T13:00:00Z'::timestamptz, 'open'
@@ -35,7 +45,7 @@ cross join (values
   ('עירוני טבריה',    'הפועל קריית שמונה', '2026-12-19T16:00:00Z'::timestamptz),
   ('מכבי פתח תקווה',  'בני סכנין',         '2026-12-19T16:00:00Z'::timestamptz),
   ('מכבי נתניה',      'בית"ר ירושלים',     '2026-12-19T17:30:00Z'::timestamptz),
-  ('ליברפול',         'טוטנהאם',           '2026-12-19T17:30:00Z'::timestamptz),
+  ('רומא',            'יובנטוס',           '2026-12-19T19:45:00Z'::timestamptz),
   -- Sunday 20.12
   ('ארסנל',           'מנצ׳סטר יונייטד',   '2026-12-20T16:30:00Z'::timestamptz),
   ('הפועל באר שבע',   'הפועל רמת גן',      '2026-12-20T18:15:00Z'::timestamptz),
@@ -51,6 +61,19 @@ where r.round_number = 6
       and m.home_team = f.home_team
       and m.away_team = f.away_team
   );
+
+-- Dropped fixture (see the header).
+delete from predictions p
+using matches m, rounds r, seasons s
+where p.match_id = m.id and m.round_id = r.id and r.season_id = s.id
+  and s.name = 'עונה 2' and r.round_number = 6
+  and m.home_team = 'ליברפול' and m.away_team = 'טוטנהאם';
+
+delete from matches m
+using rounds r, seasons s
+where m.round_id = r.id and r.season_id = s.id
+  and s.name = 'עונה 2' and r.round_number = 6
+  and m.home_team = 'ליברפול' and m.away_team = 'טוטנהאם';
 
 -- deadline = first kickoff
 update rounds r
