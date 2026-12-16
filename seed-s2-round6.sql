@@ -2,20 +2,21 @@
 --   Saturday 19.12 (5): Hapoel Tel Aviv-Hapoel Haifa, Ironi Tiberias-
 --                       Kiryat Shmona, Maccabi Petah Tikva-Bnei Sakhnin,
 --                       Maccabi Netanya-Beitar Jerusalem, Roma-Juventus.
---   Sunday 20.12 (4): Freiburg-Stuttgart, Arsenal-Man Utd, Hapoel Beer Sheva-
---                     Hapoel Ramat Gan, Atalanta-Napoli.
+--   Sunday 20.12 (4): Freiburg-Stuttgart, Celta Vigo-Atletico Madrid,
+--                     Arsenal-Man Utd, Hapoel Beer Sheva-Hapoel Ramat Gan.
 --   Monday 21.12 (2): Maccabi Haifa-Maccabi Tel Aviv, Athletic Bilbao-Betis.
--- 11 matches. Liverpool-Tottenham was added and then swapped for
--- Roma-Juventus by the owner the same day: the delete below removes it if an
--- earlier version of this file already inserted it (its predictions first,
--- since predictions don't cascade).
+-- 11 matches. Two fixtures were swapped out by the owner the same day:
+-- Liverpool-Tottenham (for Roma-Juventus) and Atalanta-Napoli (for
+-- Celta-Atletico). The deletes below remove them if an earlier version of
+-- this file already inserted them (their predictions first, since
+-- predictions don't cascade).
 -- Source: user-provided screenshots, 2026-12-16. Left team is home (LTR).
 -- Times IST (UTC+2) -> UTC -2h. Deadline = first kickoff, re-synced at the
 -- end so a re-run after an earlier match is added moves it too.
 -- predictions_open_at left unset (open now), per migration 34. Odds are not
 -- seeded: score_feed_odds_tick() fetches them after the matches.
--- One new team: Freiburg (Bundesliga, API ID 160, crest in
--- public/team-logos/). Roma (497) and Stuttgart (172) get their missing
+-- Two new teams (crests in public/team-logos/): Freiburg (Bundesliga, API ID
+-- 160) and Celta Vigo (La Liga, 538). Roma (497) and Stuttgart (172) get their missing
 -- team_api_ids rows so the score feed and head-to-head tips can find them.
 --
 -- Safe to re-run: a match is inserted only if that exact fixture isn't in
@@ -24,12 +25,14 @@
 
 begin;
 
-insert into teams (name) values ('פרייבורג')
+insert into teams (name) values ('פרייבורג'), ('סלטה ויגו')
 on conflict (name) do nothing;
 
 insert into team_leagues (team_id, league_id)
-select t.id, l.id from teams t join leagues l on l.name = 'Bundesliga'
-where t.name = 'פרייבורג'
+select t.id, l.id
+from (values ('פרייבורג', 'Bundesliga'), ('סלטה ויגו', 'La Liga')) as x(team, league)
+join teams t on t.name = x.team
+join leagues l on l.name = x.league
 on conflict do nothing;
 
 -- No conflict target: skips a team that already has a row or an ID that's
@@ -37,7 +40,8 @@ on conflict do nothing;
 insert into team_api_ids (team_name, api_team_id, api_name) values
   ('רומא',     497, 'AS Roma'),
   ('שטוטגרט',  172, 'VfB Stuttgart'),
-  ('פרייבורג', 160, 'SC Freiburg')
+  ('פרייבורג', 160, 'SC Freiburg'),
+  ('סלטה ויגו', 538, 'Celta Vigo')
 on conflict do nothing;
 
 insert into rounds (season_id, round_number, deadline_at, status)
@@ -59,9 +63,9 @@ cross join (values
   ('רומא',            'יובנטוס',           '2026-12-19T19:45:00Z'::timestamptz),
   -- Sunday 20.12
   ('פרייבורג',        'שטוטגרט',           '2026-12-20T14:30:00Z'::timestamptz),
+  ('סלטה ויגו',       'אתלטיקו מדריד',     '2026-12-20T15:15:00Z'::timestamptz),
   ('ארסנל',           'מנצ׳סטר יונייטד',   '2026-12-20T16:30:00Z'::timestamptz),
   ('הפועל באר שבע',   'הפועל רמת גן',      '2026-12-20T18:15:00Z'::timestamptz),
-  ('אטלנטה',          'נאפולי',            '2026-12-20T19:45:00Z'::timestamptz),
   -- Monday 21.12
   ('מכבי חיפה',       'מכבי תל אביב',      '2026-12-21T18:30:00Z'::timestamptz),
   ('אתלטיק בילבאו',   'בטיס',              '2026-12-21T20:00:00Z'::timestamptz)
@@ -74,18 +78,18 @@ where r.round_number = 6
       and m.away_team = f.away_team
   );
 
--- Dropped fixture (see the header).
+-- Dropped fixtures (see the header).
 delete from predictions p
 using matches m, rounds r, seasons s
 where p.match_id = m.id and m.round_id = r.id and r.season_id = s.id
   and s.name = 'עונה 2' and r.round_number = 6
-  and m.home_team = 'ליברפול' and m.away_team = 'טוטנהאם';
+  and (m.home_team, m.away_team) in (('ליברפול', 'טוטנהאם'), ('אטלנטה', 'נאפולי'));
 
 delete from matches m
 using rounds r, seasons s
 where m.round_id = r.id and r.season_id = s.id
   and s.name = 'עונה 2' and r.round_number = 6
-  and m.home_team = 'ליברפול' and m.away_team = 'טוטנהאם';
+  and (m.home_team, m.away_team) in (('ליברפול', 'טוטנהאם'), ('אטלנטה', 'נאפולי'));
 
 -- deadline = first kickoff
 update rounds r
