@@ -283,28 +283,24 @@ export default function MatchCard({
 }) {
   const [showAll, setShowAll] = useState(false);
 
-  // 💡 tips (add-match-tips.sql): loaded on the first tap, then each tap
-  // shows a random tip, never the same one twice in a row. -1 = none yet.
-  const [tips, setTips] = useState<string[] | null>(null);
-  const [tipIdx, setTipIdx] = useState<number | null>(null);
+  // 💡 One tip per player per match (add-one-tip-per-match.sql): the database
+  // picks it on the first tap and returns the same one ever after. "" = no
+  // tip available yet.
+  const [tip, setTip] = useState<string | null>(null);
+  const [tipOpen, setTipOpen] = useState(false);
   const [tipLoading, setTipLoading] = useState(false);
-  async function nextTip() {
-    let list = tips;
-    if (!list) {
+  const [tipFailed, setTipFailed] = useState(false);
+  async function toggleTip() {
+    if (tipOpen) return setTipOpen(false);
+    if (!tip) {
       setTipLoading(true);
-      const { data } = await createClient().rpc("match_tips", { p_match_id: matchId });
-      list = ((data as { text: string }[] | null) ?? []).map((t) => t.text);
-      setTips(list);
+      const { data, error } = await createClient().rpc("take_match_tip", { p_match_id: matchId });
       setTipLoading(false);
+      setTipFailed(!!error);
+      setTip((data as string | null) ?? "");
+      sendGAEvent("event", "match-tip-click");
     }
-    sendGAEvent("event", "match-tip-click");
-    if (list.length === 0) return setTipIdx(-1);
-    const n = list.length;
-    const i =
-      tipIdx === null || tipIdx < 0 || n === 1
-        ? Math.floor(Math.random() * n)
-        : (tipIdx + 1 + Math.floor(Math.random() * (n - 1))) % n;
-    setTipIdx(i);
+    setTipOpen(true);
   }
 
   const started = status !== "not-started";
@@ -453,13 +449,13 @@ export default function MatchCard({
           {!started && (
             <button
               type="button"
-              onClick={nextTip}
+              onClick={toggleTip}
               disabled={tipLoading}
-              aria-expanded={tipIdx !== null}
+              aria-expanded={tipOpen}
               className="bg-gold-light inline-flex items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-extrabold text-[#5C4400] disabled:opacity-60"
             >
               <span aria-hidden="true">💡</span>
-              {tipLoading ? "..." : tipIdx === null ? "טיפ" : "עוד טיפ"}
+              {tipLoading ? "..." : tip ? "הטיפ שלי" : "טיפ"}
             </button>
           )}
           <span className="text-xs font-medium text-muted">
@@ -468,16 +464,23 @@ export default function MatchCard({
         </span>
       </div>
 
-      {!started && tipIdx !== null && (
+      {!started && tipOpen && (
         <div className="mx-3.5 mt-2.5 flex items-start gap-2 rounded-xl border border-[#EAD9A6] bg-cream px-3 py-2">
           <span aria-hidden="true" className="text-sm leading-5">💡</span>
-          <p className="flex-1 text-[13px] font-semibold leading-5 text-[#6E5200]">
-            {tipIdx >= 0 && tips ? tips[tipIdx] : "אין עדיין מספיק נתונים על המשחק הזה. תסמכו על האינסטינקט 🤷"}
-          </p>
+          <div className="flex flex-1 flex-col gap-0.5 text-[#6E5200]">
+            <p className="text-[13px] font-semibold leading-5">
+              {tip
+                ? tip
+                : tipFailed
+                ? "לא הצלחנו להביא טיפ. נסו שוב עוד רגע."
+                : "אין עדיין מספיק נתונים על המשחק הזה. תסמכו על האינסטינקט 🤷"}
+            </p>
+            {tip && <span className="text-[11px] font-medium opacity-80">טיפ אחד לכל משחק. זה שלך.</span>}
+          </div>
           <button
             type="button"
             aria-label="סגירת הטיפ"
-            onClick={() => setTipIdx(null)}
+            onClick={() => setTipOpen(false)}
             className="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#6E5200] hover:bg-[#F3E6BF]"
           >
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
