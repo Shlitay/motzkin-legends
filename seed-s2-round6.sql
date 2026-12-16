@@ -2,6 +2,8 @@
 --   Saturday 19.12 (5): Hapoel Tel Aviv-Hapoel Haifa, Ironi Tiberias-
 --                       Kiryat Shmona, Maccabi Petah Tikva-Bnei Sakhnin,
 --                       Maccabi Netanya-Beitar Jerusalem, Liverpool-Tottenham.
+--   Sunday 20.12 (3): Arsenal-Man Utd, Hapoel Beer Sheva-Hapoel Ramat Gan,
+--                     Atalanta-Napoli.
 -- Source: user-provided screenshots, 2026-12-16. Left team is home (LTR).
 -- Times IST (UTC+2) -> UTC -2h. Deadline = first kickoff, re-synced at the
 -- end so a re-run after an earlier match is added moves it too.
@@ -31,7 +33,11 @@ cross join (values
   ('עירוני טבריה',    'הפועל קריית שמונה', '2026-12-19T16:00:00Z'::timestamptz),
   ('מכבי פתח תקווה',  'בני סכנין',         '2026-12-19T16:00:00Z'::timestamptz),
   ('מכבי נתניה',      'בית"ר ירושלים',     '2026-12-19T17:30:00Z'::timestamptz),
-  ('ליברפול',         'טוטנהאם',           '2026-12-19T17:30:00Z'::timestamptz)
+  ('ליברפול',         'טוטנהאם',           '2026-12-19T17:30:00Z'::timestamptz),
+  -- Sunday 20.12
+  ('ארסנל',           'מנצ׳סטר יונייטד',   '2026-12-20T16:30:00Z'::timestamptz),
+  ('הפועל באר שבע',   'הפועל רמת גן',      '2026-12-20T18:15:00Z'::timestamptz),
+  ('אטלנטה',          'נאפולי',            '2026-12-20T19:45:00Z'::timestamptz)
 ) as f(home_team, away_team, kickoff_at)
 where r.round_number = 6
   and not exists (
