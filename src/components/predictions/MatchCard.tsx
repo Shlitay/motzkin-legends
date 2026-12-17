@@ -452,7 +452,7 @@ export default function MatchCard({
               onClick={toggleTip}
               disabled={tipLoading}
               aria-expanded={tipOpen}
-              className="bg-gold-light inline-flex items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-extrabold text-[#5C4400] disabled:opacity-60"
+              className="inline-flex items-center gap-1 rounded-full bg-[#4A3B6B] px-2 py-[3px] text-[11px] font-extrabold text-[#F3EEFF] hover:bg-[#3D3059] disabled:opacity-60"
             >
               <span aria-hidden="true">💡</span>
               {tipLoading ? "..." : tip ? "הטיפ שלי" : "טיפ"}
@@ -465,9 +465,9 @@ export default function MatchCard({
       </div>
 
       {!started && tipOpen && (
-        <div className="mx-3.5 mt-2.5 flex items-start gap-2 rounded-xl border border-[#EAD9A6] bg-cream px-3 py-2">
+        <div className="mx-3.5 mt-2.5 flex items-start gap-2 rounded-xl bg-[#4A3B6B] px-3 py-2">
           <span aria-hidden="true" className="text-sm leading-5">💡</span>
-          <div className="flex flex-1 flex-col gap-0.5 text-[#6E5200]">
+          <div className="flex flex-1 flex-col gap-0.5 text-[#F3EEFF]">
             <p className="text-[13px] font-semibold leading-5">
               {tip
                 ? tip
@@ -481,7 +481,7 @@ export default function MatchCard({
             type="button"
             aria-label="סגירת הטיפ"
             onClick={() => setTipOpen(false)}
-            className="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#6E5200] hover:bg-[#F3E6BF]"
+            className="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#F3EEFF] hover:bg-[#5F4E85]"
           >
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
