@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import BottomNav from "@/components/BottomNav";
 import LoadingScreen from "@/components/LoadingScreen";
 import ParticipantModal from "@/components/ParticipantModal";
+import RejectedPopup from "@/components/RejectedPopup";
 import RoundApprovalStatus from "@/components/RoundApprovalStatus";
 import RoundIntroPopup from "@/components/RoundIntroPopup";
 import TopBar from "@/components/TopBar";
@@ -424,6 +425,7 @@ export default function LeaderboardPage() {
     <main className="flex min-h-screen flex-col items-center px-4 pb-32 pt-[60px]">
       <TopBar />
       <RoundIntroPopup />
+      <RejectedPopup />
 
       {!loaded ? (
         <LoadingScreen />

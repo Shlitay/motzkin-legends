@@ -6,6 +6,7 @@ import BottomNav from "@/components/BottomNav";
 import LoadingScreen from "@/components/LoadingScreen";
 import { scrollToNextUnpredicted } from "@/components/FloatingCountdown";
 import { ChevronIcon } from "@/components/icons";
+import RejectedPopup from "@/components/RejectedPopup";
 import RoundApprovalStatus, { ApprovalChip, PARTICIPATION_CHANGED } from "@/components/RoundApprovalStatus";
 import InstallPrompt, { shouldOfferInstall } from "@/components/InstallPrompt";
 import PaymentPrompt from "@/components/PaymentPrompt";
@@ -464,6 +465,7 @@ export default function PredictionsPage() {
     <main className="flex min-h-screen flex-col items-center px-4 pb-32 pt-[60px]">
       <TopBar />
       <RoundIntroPopup />
+      <RejectedPopup />
       {showPayment && selectedRound && (
         <PaymentPrompt roundId={selectedRound.id} roundNumber={selectedRound.round_number} onClose={closePayment} />
       )}
