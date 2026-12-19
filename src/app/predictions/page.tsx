@@ -555,6 +555,7 @@ export default function PredictionsPage() {
                   pointsEarned={s?.pointsEarned ?? null}
                   editable={predictionsOpen && !isDayLocked(m)}
                   dayLocked={isDayLocked(m)}
+                  showTip={!roundStarted}
                   notOpenYetLabel={
                     !predictionsOpen && selectedRound.predictions_open_at
                       ? formatIsraelDeadline(selectedRound.predictions_open_at)

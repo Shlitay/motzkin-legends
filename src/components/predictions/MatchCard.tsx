@@ -249,6 +249,7 @@ export default function MatchCard({
   pointsEarned,
   editable,
   dayLocked,
+  showTip,
   notOpenYetLabel,
   onChange,
   rules,
@@ -274,6 +275,9 @@ export default function MatchCard({
   // The match's day has begun (its first kickoff passed), so everyone's
   // predictions for it are final and visible, even before this match starts.
   dayLocked: boolean;
+  // Tips are for before the round only: hidden on every match once its first
+  // match kicks off (owner's rule, 2026-12-19).
+  showTip: boolean;
   // Set when predictions for the round haven't opened yet, e.g. "חמישי 20:00".
   notOpenYetLabel: string | null;
   onChange: (side: "home" | "away", value: string) => void;
@@ -446,7 +450,7 @@ export default function MatchCard({
           )}
         </span>
         <span className="flex items-center gap-2">
-          {!started && (
+          {showTip && (
             <button
               type="button"
               onClick={toggleTip}
@@ -464,7 +468,7 @@ export default function MatchCard({
         </span>
       </div>
 
-      {!started && tipOpen && (
+      {showTip && tipOpen && (
         <div className="mx-3.5 mt-2.5 flex items-start gap-2 rounded-xl bg-[#4A3B6B] px-3 py-2">
           <span aria-hidden="true" className="text-sm leading-5">💡</span>
           <div className="flex flex-1 flex-col gap-0.5 text-[#F3EEFF]">
