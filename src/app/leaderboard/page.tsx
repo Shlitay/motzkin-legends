@@ -1,5 +1,6 @@
 "use client";
 
+import { sendGAEvent } from "@next/third-parties/google";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import BottomNav from "@/components/BottomNav";
@@ -464,7 +465,10 @@ export default function LeaderboardPage() {
         <Segmented
           label="סוג הטבלה"
           value={tab}
-          onChange={setTab}
+          onChange={(v) => {
+            if (v === "season" && tab !== "season") sendGAEvent("event", "season-table-view");
+            setTab(v);
+          }}
           options={[
             { value: "round", label: "המחזור" },
             { value: "season", label: "העונה" },
