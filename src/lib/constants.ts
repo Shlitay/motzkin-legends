@@ -139,6 +139,7 @@ export const TEAM_LOGOS: Record<string, string> = {
   "אנטוורפן": "/team-logos/antwerp.png",
   "ווסטהאם": "/team-logos/west-ham.png",
   "נוריץ׳": "/team-logos/norwich.png",
+  "בורנמות׳": "/team-logos/bournemouth.png",
 };
 
 // Shortened display forms for full team names that wrap to two lines in
