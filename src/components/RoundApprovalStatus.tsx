@@ -22,6 +22,9 @@ function useParticipation() {
     onFreeRound: boolean;
     // Free rounds still left after this one.
     freeLeft: number;
+    // localStorage key for "hide the Paybox box this round" (per player+round).
+    hideKey: string;
+    hidden: boolean;
   } | null>(null);
 
   const [version, setVersion] = useState(0);
@@ -50,8 +53,11 @@ function useParticipation() {
           .maybeSingle(),
         supabase.rpc("my_free_rounds"),
       ]);
+      const hideKey = `paybox-box-hidden:${user.id}:${round.id}`;
       setState({
         round,
+        hideKey,
+        hidden: localStorage.getItem(hideKey) === "1",
         status: data?.payment_status ?? null,
         onFreeRound: data?.paid_with_free_round ?? false,
         freeLeft: (freeLeft as number | null) ?? 0,
@@ -111,6 +117,13 @@ function PayboxLink() {
 // 2026-11-12) — and after that only for players not approved yet.
 export default function RoundApprovalStatus() {
   const p = useParticipation();
+  // Hide flow (owner's request, 2026-12-24): after the first predictions the
+  // box gets a "hide" button that asks "already paid?". Yes → hidden until
+  // the next round (a waiting player is also approved, like "כבר שלחתי").
+  // No → the Paybox link is shown and the box stays.
+  const [dialog, setDialog] = useState<null | "ask" | "pay">(null);
+  const [hiddenNow, setHiddenNow] = useState(false);
+  const { confirm, busy, error } = useConfirmPaid(p?.round.id ?? "");
   if (!p || p.round.status !== "open") return null;
   if (p.status === "approved" && p.started) return null;
 
@@ -127,9 +140,89 @@ export default function RoundApprovalStatus() {
     return <FreeRoundBox roundId={p.round.id} status={p.status} onFreeRound={p.onFreeRound} freeLeft={p.freeLeft} />;
   }
 
+  // A player who predicted already has a participation row (waiting/approved).
+  const canHide = p.status === "approved" || p.status === "waiting";
+  if (canHide && (p.hidden || hiddenNow)) return null;
+
+  async function answerYes() {
+    if (p!.status === "waiting" && !(await confirm())) return;
+    localStorage.setItem(p!.hideKey, "1");
+    setDialog(null);
+    setHiddenNow(true);
+  }
+
   return (
-    <section className="flex w-full max-w-md flex-col gap-3 rounded-2xl border border-[#EAD9A6] bg-cream p-4">
-      <div className="flex flex-col gap-1">
+    <section className="relative flex w-full max-w-md flex-col gap-3 rounded-2xl border border-[#EAD9A6] bg-cream p-4">
+      {canHide && (
+        <button
+          type="button"
+          onClick={() => setDialog("ask")}
+          className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-bold text-[#6E5200] underline underline-offset-2 hover:bg-[#F3E7C2]"
+        >
+          הסתרה
+        </button>
+      )}
+      {dialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(11,42,23,.55)] sm:items-center"
+          onClick={() => setDialog(null)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hide-paybox-title"
+            onClick={(e) => e.stopPropagation()}
+            className="flex w-full max-w-md flex-col gap-4 rounded-t-[26px] bg-chalk px-5 pb-5 pt-6 shadow-[0_-10px_30px_rgba(0,0,0,.25)] sm:rounded-[26px]"
+          >
+            <h2 id="hide-paybox-title" className="text-xl font-black leading-tight">
+              {dialog === "ask" ? "כבר שילמתם?" : "אין בעיה, אפשר לשלם עכשיו"}
+            </h2>
+            {dialog === "ask" ? (
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => void answerYes()}
+                  disabled={busy}
+                  className="flex h-[52px] flex-1 items-center justify-center rounded-[14px] bg-pitch-800 text-base font-extrabold text-chalk disabled:opacity-60"
+                >
+                  {busy ? "מאשר..." : "כן, שילמתי"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDialog("pay")}
+                  className="flex h-[52px] flex-1 items-center justify-center rounded-[14px] border-[1.5px] border-pitch-600 bg-white text-base font-extrabold text-pitch-800"
+                >
+                  עוד לא
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="text-[14px] leading-relaxed text-[#2E3A32]">
+                  שלחו ‎{ENTRY_FEE_ILS} ש״ח בקבוצת הפייבוקס. התיבה תישאר למעלה עד שתאשרו שהתשלום נשלח.
+                </p>
+                <a
+                  href={PAYBOX_GROUP_LINK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setDialog(null)}
+                  className="bg-gold flex h-[52px] items-center justify-center rounded-[14px] text-base font-black text-gold-ink"
+                >
+                  שליחת ₪{ENTRY_FEE_ILS}‏ בפייבוקס
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setDialog(null)}
+                  className="text-sm font-bold text-[#6E5200] underline underline-offset-2"
+                >
+                  סגירה
+                </button>
+              </>
+            )}
+            {error && <span className="text-center text-xs font-semibold text-danger">{error}</span>}
+          </section>
+        </div>
+      )}
+      <div className="flex flex-col gap-1 pl-14">
         <span className="text-[15px] font-extrabold text-ink">
           {p.status === "approved"
             ? "ההשתתפות שלכם אושרה ✓"
