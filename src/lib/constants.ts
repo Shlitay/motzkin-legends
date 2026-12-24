@@ -131,6 +131,12 @@ export const TEAM_LOGOS: Record<string, string> = {
   "סרביה": "/team-logos/nt-serbia.png",
   "גרמניה": "/team-logos/nt-germany.png",
   "הולנד": "/team-logos/nt-netherlands.png",
+  // Season 2 round 7 additions, 2026-12-24.
+  "נוטינגהאם פורסט": "/team-logos/nottingham-forest.png",
+  "קריסטל פאלאס": "/team-logos/crystal-palace.png",
+  "קובנטרי": "/team-logos/coventry-city.png",
+  "גנט": "/team-logos/gent.png",
+  "אנטוורפן": "/team-logos/antwerp.png",
 };
 
 // Shortened display forms for full team names that wrap to two lines in
@@ -163,6 +169,8 @@ export const TEAM_SHORT_NAMES: Record<string, string> = {
   "ריבר פלייט": "ריבר",
   "PSV איינדהובן": "PSV",
   "סלובאן ברטיסלבה": "סלובאן",
+  "נוטינגהאם פורסט": "פורסט",
+  "קריסטל פאלאס": "פאלאס",
 };
 
 export function shortTeamName(team: string): string {
