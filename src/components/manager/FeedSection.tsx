@@ -18,11 +18,16 @@ export type FeedState = {
   last_error_at: string | null;
 };
 
+// score_feed_health() (score-feed-safety-net.sql): teams the feed can only
+// match by name, and matches still without a final result 3h after kickoff.
+export type FeedWarning = { kind: "no_id" | "stuck"; label: string; kickoff_at: string };
+
 export function useScoreFeed() {
   const [supabase] = useState(() => createClient());
   const [state, setState] = useState<FeedState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [warnings, setWarnings] = useState<FeedWarning[]>([]);
 
   const fetchState = useCallback(async () => {
     const { data, error: fetchError } = await supabase
@@ -46,13 +51,22 @@ export function useScoreFeed() {
           setError(null);
         }
       });
+    // Before the migration runs, the RPC doesn't exist: no warnings.
+    const runHealth = () =>
+      supabase.rpc("score_feed_health").then(({ data }) => {
+        if (active) setWarnings((data as FeedWarning[] | null) ?? []);
+      });
     run();
-    const t = setInterval(run, 30_000);
+    runHealth();
+    const t = setInterval(() => {
+      run();
+      runHealth();
+    }, 30_000);
     return () => {
       active = false;
       clearInterval(t);
     };
-  }, [fetchState]);
+  }, [fetchState, supabase]);
 
   async function togglePaused() {
     if (!state) return;
@@ -74,7 +88,7 @@ export function useScoreFeed() {
     return !rpcError;
   }
 
-  return { state, error, busy, togglePaused, checkNow };
+  return { state, error, busy, warnings, togglePaused, checkNow };
 }
 
 // "לפני 2 דק׳" style relative time.
@@ -145,6 +159,28 @@ export default function FeedSection({
         <p className="rounded-xl bg-[#FDF1F0] px-3 py-2 text-xs text-danger">
           <span dir="ltr">{lastError}</span>
         </p>
+      )}
+      {feed.warnings.length > 0 && (
+        <div className="flex flex-col gap-1.5 rounded-xl border border-[#EAD9A6] bg-cream px-3 py-2.5 text-xs text-[#6E5200]">
+          {feed.warnings.some((w) => w.kind === "stuck") && (
+            <div className="flex flex-col gap-0.5">
+              <span className="font-extrabold">⚠️ משחקים בלי תוצאת סיום 3 שעות אחרי הפתיחה:</span>
+              {feed.warnings
+                .filter((w) => w.kind === "stuck")
+                .map((w) => (
+                  <span key={"s" + w.label + w.kickoff_at}>• {w.label}</span>
+                ))}
+              <span>בדקו את התוצאה והזינו אותה ידנית.</span>
+            </div>
+          )}
+          {feed.warnings.some((w) => w.kind === "no_id") && (
+            <div className="flex flex-col gap-0.5">
+              <span className="font-extrabold">קבוצות בלי מספר בשירות התוצאות:</span>
+              <span>{feed.warnings.filter((w) => w.kind === "no_id").map((w) => w.label).join(", ")}</span>
+              <span>העדכון ינסה לזהות אותן לבד. כדאי לבקש מ-Claude להוסיף להן מספר.</span>
+            </div>
+          )}
+        </div>
       )}
       {error && <p className="text-xs text-danger">{error}</p>}
       {notice && <p className="text-xs text-muted">{notice}</p>}

@@ -263,7 +263,9 @@ export default function ManagerDashboard() {
   }
 
   const feedChip = feed.state
-    ? feed.state.paused
+    ? feed.warnings.some((w) => w.kind === "stuck")
+      ? { label: "משחק בלי תוצאה", tone: "red" as const }
+      : feed.state.paused
       ? { label: "מושהה", tone: "grey" as const }
       : { label: "פעיל", tone: "green" as const }
     : null;
