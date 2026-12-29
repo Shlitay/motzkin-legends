@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   applicationName: "Prediction Legends",
   openGraph: {
     title: "Prediction Legends — ליגת הניחושים של החבר׳ה",
-    description: "נחשו. תפגעו בול. תהיו אגדה. 11 משחקים בכל מחזור, קופה אחת לזוכה.",
+    description: "נחשו. תפגעו בול. תהיו אגדה. 11 משחקים בכל מחזור, טבלה אחת, אלוף אחד.",
     siteName: "Prediction Legends",
     locale: "he_IL",
     type: "website",

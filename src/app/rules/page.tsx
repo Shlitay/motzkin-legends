@@ -328,7 +328,9 @@ export default function RulesPage() {
         <div className="flex flex-col gap-1">
           <h1 className="text-[28px] font-black leading-tight">החוקים</h1>
           <p className="text-sm text-muted">
-            כל מה שצריך לדעת: ניחושים, ניקוד ומי זוכה בקופה
+            {authed
+              ? "כל מה שצריך לדעת: ניחושים, ניקוד ומי זוכה בקופה"
+              : "כל מה שצריך לדעת: ניחושים, ניקוד ומי מנצח במחזור"}
           </p>
         </div>
 
@@ -361,11 +363,16 @@ export default function RulesPage() {
         </Card>
 
         <Card gold>
+          {/* Money (pot, fee, split) is for signed-in players only: the
+              public page, which AdSense reviews, shows the game without it
+              (owner's call, 2026-12-29). */}
           <CardHead icon={icons.crown} gold>
-            מי זוכה בקופה
+            {authed ? "מי זוכה בקופה" : "מי מנצח במחזור"}
           </CardHead>
           <p className="text-sm leading-relaxed text-[#2E3A32]">
-            מי שצובר הכי הרבה נקודות במחזור לוקח את הקופה. בשוויון, לפי הסדר:
+            {authed
+              ? "מי שצובר הכי הרבה נקודות במחזור לוקח את הקופה. בשוויון, לפי הסדר:"
+              : "מי שצובר הכי הרבה נקודות במחזור מנצח. בשוויון, לפי הסדר:"}
           </p>
           <ol className="flex flex-col gap-2.5">
             {[
@@ -381,9 +388,9 @@ export default function RulesPage() {
               <span key="4" className="flex flex-col gap-0.5">
                 <span>מי שפגע במשחקים הקשים יותר</span>
                 <span className="text-xs leading-snug text-muted">
-                  על כל משחק שקיבלתם עליו נקודות (בול או כיוון) נספר יחס ההימור
-                  של התוצאה שהייתה, לפני שריקת הפתיחה. הסכום הגבוה מנצח — הפתעה
-                  ששווה 11.00 שווה הרבה יותר מפייבוריטית של 1.20.
+                  {authed
+                    ? "על כל משחק שקיבלתם עליו נקודות (בול או כיוון) נספר יחס ההימור של התוצאה שהייתה, לפני שריקת הפתיחה. הסכום הגבוה מנצח — הפתעה ששווה 11.00 שווה הרבה יותר מפייבוריטית של 1.20."
+                    : "על כל משחק שקיבלתם עליו נקודות (בול או כיוון) נבדק כמה התוצאה שהייתה הייתה צפויה לפני שריקת הפתיחה. מי שפגע בהפתעות גדולות יותר מנצח."}
                 </span>
               </span>,
             ].map((text, i) => (
@@ -399,6 +406,7 @@ export default function RulesPage() {
             ))}
           </ol>
 
+          {authed && (
           <div className="flex flex-col gap-3 border-t border-[#ECECE6] pt-3.5">
             <h3 className="text-[15px] font-black">חלוקת הקופה</h3>
             <div className="flex flex-col gap-2.5 rounded-[14px] bg-[#F4F4F0] p-3">
@@ -505,6 +513,7 @@ export default function RulesPage() {
               {BIG_POT_THRESHOLD}: גם למקום השלישי.
             </span>
           </div>
+          )}
         </Card>
 
         <Card>

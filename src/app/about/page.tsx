@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ENTRY_FEE_ILS } from "@/components/JackpotBadge";
 import PublicHeader from "@/components/PublicHeader";
-import { BIG_POT_THRESHOLD } from "@/lib/jackpot";
 import { DEFAULT_RULES as R } from "@/lib/scoringDefaults";
 
 export const metadata: Metadata = {
   title: "איך זה עובד | Prediction Legends",
   description:
-    "מה זה Prediction Legends, איך עובד מחזור ניחושים, איך מחושב הניקוד, איך מתחלקת הקופה, וטיפים לניחוש תוצאות כדורגל.",
+    "מה זה Prediction Legends, איך עובד מחזור ניחושים, איך מחושב הניקוד, מי מנצח במחזור, וטיפים לניחוש תוצאות כדורגל.",
 };
 
 // Public, server-rendered explainer: the page Google reads when it reviews
 // the site, and a link players can send to friends before they sign up.
+// No money here (fee, pot, Paybox): that's for signed-in players, on /rules
+// (owner's call, 2026-12-29, for the AdSense review).
 
 function Section({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -45,7 +45,7 @@ const tips: { title: string; body: string }[] = [
   },
   {
     title: "אל תפחדו מתיקו",
-    body: `כיוון תיקו שווה ${R.drawTowards} נקודות, יותר מכיוון רגיל. במשחקים צמודים בין קבוצות קרובות בטבלה, תיקו הוא הימור לגיטימי ולא ״בריחה״.`,
+    body: `כיוון תיקו שווה ${R.drawTowards} נקודות, יותר מכיוון רגיל. במשחקים צמודים בין קבוצות קרובות בטבלה, תיקו הוא בחירה לגיטימית ולא ״בריחה״.`,
   },
   {
     title: "תסתכלו על הכושר, לא רק על השם",
@@ -73,7 +73,6 @@ const faq: { q: string; a: string }[] = [
 ];
 
 export default function AboutPage() {
-  const fee = ENTRY_FEE_ILS;
   return (
     <main className="flex min-h-screen flex-col items-center px-4 pb-12 pt-[60px]">
       <PublicHeader />
@@ -153,23 +152,11 @@ export default function AboutPage() {
             שצבר יותר נקודות ב״משחק המרכזי״ של המחזור, משחק אחד שהמנהל מסמן מראש.
           </p>
           <p>
-            ואם גם זה שווה, מנצח מי שפגע במשחקים הקשים יותר: על כל משחק שקיבל עליו נקודות נספר יחס ההימור של התוצאה שהייתה
-            (לפני שריקת הפתיחה), והסכום הגבוה יותר זוכה. מי שניחש נכון הפתעה מקבל הרבה יותר ממי שניחש את הפייבוריטית.
+            ואם גם זה שווה, מנצח מי שפגע במשחקים הקשים יותר: על כל משחק שקיבל עליו נקודות נבדק כמה התוצאה שהייתה הייתה
+            צפויה לפני שריקת הפתיחה. מי שניחש נכון הפתעה מקבל הרבה יותר ממי שניחש את הפייבוריטית.
           </p>
         </Section>
 
-        <Section title="השתתפות והקופה" icon={<><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></>}>
-          <p>
-            דמי ההשתתפות הם ‎{fee} ש״ח למחזור, ומשלמים אותם ישירות בקבוצת ה־Paybox של הליגה. אחרי שליחת הניחושים
-            הראשונים במחזור מאשרים את התשלום באפליקציה, וההשתתפות מאושרת מיד. האתר עצמו לא גובה כסף ולא שומר פרטי
-            תשלום.
-          </p>
-          <p>
-            כל דמי ההשתתפות של המחזור נכנסים לקופה אחת. המקום השני מקבל החזר של דמי השתתפות אחד (״סיבוב חינם״), וכל השאר
-            הולך למקום הראשון. כשהקופה גדולה מ־₪{BIG_POT_THRESHOLD}, המקום השני מקבל שני סיבובים חינם והמקום השלישי
-            סיבוב אחד. בעמוד החוקים יש מחשבון שמראה את החלוקה לכל מספר משתתפים.
-          </p>
-        </Section>
 
         <Section title="שכחתם לנחש?" icon={<><path d="M12 8v5l3 2" /><circle cx="12" cy="13" r="8" /></>}>
           <p>

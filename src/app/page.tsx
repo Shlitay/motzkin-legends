@@ -1,6 +1,5 @@
 import Link from "next/link";
 import GoogleSignInButton, { GoogleG } from "@/components/GoogleSignInButton";
-import { ENTRY_FEE_ILS } from "@/components/JackpotBadge";
 import { LogoMark } from "@/components/Logo";
 
 function ExampleChip({
@@ -124,9 +123,9 @@ export default function LoginPage() {
             </Step>
             <StepArrow />
             <Step n={3} className="bg-gold text-gold-ink">
-              שולחים ‎{ENTRY_FEE_ILS} ש״ח
+              צוברים נקודות
               <br />
-              ונכנסים לקופה
+              ומטפסים בטבלה
             </Step>
           </div>
 
@@ -143,7 +142,7 @@ export default function LoginPage() {
               איך זה עובד
             </Link>
             <Link href="/rules" className="inline-flex min-h-9 items-center text-pitch-600 underline">
-              החוקים והקופה
+              החוקים
             </Link>
           </div>
 
