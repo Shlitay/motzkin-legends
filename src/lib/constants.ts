@@ -140,6 +140,9 @@ export const TEAM_LOGOS: Record<string, string> = {
   "ווסטהאם": "/team-logos/west-ham.png",
   "נוריץ׳": "/team-logos/norwich.png",
   "בורנמות׳": "/team-logos/bournemouth.png",
+  "ריינג׳רס": "/team-logos/rangers.png",
+  "סלטיק": "/team-logos/celtic.png",
+  "שטרסבורג": "/team-logos/strasbourg.png",
   "מ.ס. אשדוד": "/team-logos/ms-ashdod.png",
   "הפועל רעננה": "/team-logos/hapoel-raanana.png",
 };
