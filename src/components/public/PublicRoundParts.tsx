@@ -142,8 +142,12 @@ export function RoundSummary({ round }: { round: PublicRound }) {
           <b dir="ltr">
             {sur.away_score}:{sur.home_score}
           </b>
-          . רק {sur.pct_direction}% מהמשתתפים צדקו בכיוון
-          {sur.exact ? ` ו־${sur.exact === 1 ? "משתתף אחד" : `${sur.exact} משתתפים`} פגעו בול` : ""}.
+          .{" "}
+          {sur.pct_direction === 0
+            ? "אף משתתף לא צדק אפילו בכיוון."
+            : `רק ${sur.pct_direction}% מהמשתתפים צדקו בכיוון${
+                sur.exact ? ` ו־${sur.exact === 1 ? "משתתף אחד" : `${sur.exact} משתתפים`} פגעו בול` : ""
+              }.`}
         </p>
       )}
     </section>
