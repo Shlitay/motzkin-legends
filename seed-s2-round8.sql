@@ -4,7 +4,8 @@
 --                     Sakhnin-Hapoel Haifa, Maccabi Petah Tikva-Beitar.
 --   Sunday 3.1 (4):   Rangers-Celtic, Chelsea-Newcastle, Lille-Strasbourg,
 --                     Hapoel Beer Sheva-Hapoel Petah Tikva.
--- 9 matches. Source: user-provided screenshots, 2026-12-30. Left team is
+--   Monday 4.1 (1):   Hapoel Tel Aviv-Maccabi Tel Aviv (added the same day).
+-- 10 matches. Source: user-provided screenshots, 2026-12-30. Left team is
 -- home. Times IST (UTC+2) -> UTC -2h. Deadline = first kickoff, re-synced
 -- at the end so a re-run after an earlier match is added moves it too.
 -- New teams, each with its API-Football ID from the API's own team lists
@@ -61,7 +62,9 @@ cross join (values
   ('ריינג׳רס',        'סלטיק',             '2027-01-03T12:00:00Z'::timestamptz),
   ('צ׳לסי',           'ניוקאסל',           '2027-01-03T14:00:00Z'::timestamptz),
   ('ליל',             'שטרסבורג',          '2027-01-03T16:15:00Z'::timestamptz),
-  ('הפועל באר שבע',   'הפועל פתח תקווה',   '2027-01-03T18:15:00Z'::timestamptz)
+  ('הפועל באר שבע',   'הפועל פתח תקווה',   '2027-01-03T18:15:00Z'::timestamptz),
+  -- Monday 4.1
+  ('הפועל תל אביב',   'מכבי תל אביב',      '2027-01-04T18:30:00Z'::timestamptz)
 ) as f(home_team, away_team, kickoff_at)
 where r.round_number = 8
   and not exists (
