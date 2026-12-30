@@ -128,10 +128,19 @@ export function RoundSummary({ round }: { round: PublicRound }) {
           </div>
         ))}
       </div>
-      {s.winners === 1 && s.winner_nickname ? (
+      {/* Nickname only, never a real name (owner's call): a winner with no
+          nickname is shown without a name. */}
+      {s.winners === 1 ? (
         <p className="text-sm leading-relaxed">
-          🏆 <b>אלוף המחזור: {s.winner_nickname}</b>
-          {s.winner_points !== null && ` עם ${s.winner_points} נקודות`}.
+          🏆{" "}
+          {s.winner_nickname ? (
+            <>
+              <b>אלוף המחזור: {s.winner_nickname}</b>
+              {s.winner_points !== null && ` עם ${s.winner_points} נקודות`}.
+            </>
+          ) : (
+            <b>אלוף המחזור סיים עם {s.winner_points} נקודות.</b>
+          )}
         </p>
       ) : s.winners > 1 ? (
         <p className="text-sm leading-relaxed">🏆 המחזור נגמר בשוויון במקום הראשון.</p>
