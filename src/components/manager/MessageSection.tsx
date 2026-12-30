@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { RoundPopupCard, type RoundPopupConfig } from "@/components/RoundIntroPopup";
+import PublicNoteEditor from "@/components/manager/PublicNoteEditor";
 import { createClient } from "@/lib/supabase/client";
 
 // New-round popup message (round_popup singleton, re-shown for every new
@@ -123,6 +124,8 @@ export default function MessageSection() {
           <RoundPopupCard config={config} onClose={() => setPreview(false)} onAction={() => setPreview(false)} />
         </div>
       )}
+
+      <PublicNoteEditor />
     </>
   );
 }

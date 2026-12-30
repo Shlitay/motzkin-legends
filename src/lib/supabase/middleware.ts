@@ -3,7 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Readable without a login — Google (AdSense review, search) must see real
 // content, not just the sign-in screen.
-const PUBLIC_PATHS = new Set(["/", "/manager/login", "/auth/callback", "/privacy", "/rules", "/about"]);
+const PUBLIC_PATHS = new Set(["/", "/manager/login", "/auth/callback", "/privacy", "/rules", "/about", "/contact", "/rounds"]);
+// Public round pages: /rounds/2-7 (add-public-round-pages.sql).
+const isPublicPath = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/rounds/");
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -50,7 +52,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Everything else (participant pages) just needs a logged-in session.
-  if (!user && !PUBLIC_PATHS.has(path)) {
+  if (!user && !isPublicPath(path)) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 

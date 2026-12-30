@@ -16,6 +16,9 @@ export default function PublicHeader() {
         <Link href="/rules" className="flex h-10 items-center px-2 text-chalk hover:underline">
           חוקים
         </Link>
+        <Link href="/rounds" className="flex h-10 items-center px-2 text-chalk hover:underline">
+          מחזורים
+        </Link>
         <Link
           href="/"
           className="flex h-10 items-center whitespace-nowrap rounded-full bg-gold px-3.5 font-extrabold text-gold-ink"

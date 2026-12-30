@@ -1,6 +1,12 @@
 import Link from "next/link";
 import GoogleSignInButton, { GoogleG } from "@/components/GoogleSignInButton";
 import { LogoMark } from "@/components/Logo";
+import HomeSections from "@/components/public/HomeSections";
+import PublicFooter from "@/components/public/PublicFooter";
+
+// The current round and last round's summary come from the database: refresh
+// every 5 minutes.
+export const revalidate = 300;
 
 function ExampleChip({
   crest,
@@ -146,12 +152,12 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          <div className="mt-auto flex justify-center gap-[18px] text-xs">
-            <Link href="/manager/login" className="inline-flex min-h-8 items-center text-muted underline">
+          <HomeSections />
+
+          <div className="mt-auto flex flex-col items-center">
+            <PublicFooter />
+            <Link href="/manager/login" className="inline-flex min-h-8 items-center text-xs text-muted underline">
               מנהל/ת המשחק? התחברו כאן
-            </Link>
-            <Link href="/privacy" className="inline-flex min-h-8 items-center text-muted underline">
-              מדיניות פרטיות
             </Link>
           </div>
         </div>

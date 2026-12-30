@@ -7,11 +7,13 @@ import { usePathname } from "next/navigation";
 // onboarding, admin). So the script loads only on the content pages below.
 // The site is already verified, so it no longer has to be in every page's
 // server HTML.
-const AD_PATHS = new Set(["/about", "/rules", "/predictions", "/leaderboard"]);
+// The home page and the public round pages carry real content since
+// 2026-12-30 (HomeSections, /rounds).
+const AD_PATHS = new Set(["/", "/about", "/rules", "/rounds", "/predictions", "/leaderboard"]);
 
 export default function AdSense() {
   const pathname = usePathname();
-  if (!AD_PATHS.has(pathname)) return null;
+  if (!AD_PATHS.has(pathname) && !pathname.startsWith("/rounds/")) return null;
   return (
     <Script
       id="adsense"
